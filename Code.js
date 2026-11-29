@@ -59,7 +59,7 @@ const AX = { KEY: 0, SESI: 1, TGL: 2, ID: 3, NAMA: 4, JK: 5, STATUS: 6, METODE: 
 
 // Naikkan angka ini setiap kali Code.gs diubah. Web app akan memperingatkan jika server masih versi lama
 // (artinya lupa: Deploy -> Kelola deployment -> Edit -> Versi baru).
-const VERSI_SERVER = 26;
+const VERSI_SERVER = 27;
 
 const SENSUS_ID_DEFAULT = '1jgTL5COMzaDnvnnOTL_0DhQOlycHFaSS7HavLhR7IW0'; // file "SENSUS BBK02 Dashboard"
 

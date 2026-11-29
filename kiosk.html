@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#D8001F">
 <title>Kiosk Presensi Mandiri</title>
 <script src="config.js" onerror="void 0"></script>
@@ -103,7 +103,10 @@
   .hasil-panel.ok { background: linear-gradient(135deg, var(--ok), #0C7C3A); }
   .hasil-panel.navy { background: linear-gradient(135deg, var(--navy), #0D1428); }
   .hasil-panel.err { background: linear-gradient(135deg, var(--err), #991B1B); }
-  .hasil-ic { font-size: 56px; margin-bottom: 16px; }
+  .hasil-ic { font-size: 56px; margin-bottom: 16px; line-height: 1; }
+  .hasil-ic svg { width: 64px; height: 64px; }
+  /* titik hijau "kamera aktif" — CSS, sama di semua merek tablet/HP (bukan emoji) */
+  .dot-buka { display:inline-block; width:9px; height:9px; border-radius:50%; background:#22C55E; box-shadow:0 0 0 3px rgba(34,197,94,.22); margin:0 6px 0 2px; vertical-align:0; }
   .hasil-nama { font-size: 36px; font-weight: 700; margin-bottom: 8px; line-height: 1.2; }
   .hasil-st { font-size: 16px; font-weight: 700; margin-bottom: 4px; opacity: 0.9; }
   .hasil-sub { font-size: 14px; opacity: 0.85; margin: 12px 0 0; line-height: 1.5; }
@@ -130,6 +133,7 @@
     .cam-sec, .msg-sec { flex: none; }
     .hasil-nama { font-size: 28px; }
     .hasil-ic { font-size: 44px; }
+    .hasil-ic svg { width: 52px; height: 52px; }
   }
 
   /* ===== LOADING ===== */
@@ -180,7 +184,7 @@
   <div class="hdr-in">
     <h1 class="hdr-t">Presensi Mandiri · BBK02</h1>
     <div class="hdr-s">
-      <span class="jk" id="hdrJk">📍 Senin, 15 Desember 2024 · Pengajian rutin</span>
+      <span class="jk" id="hdrJk"></span>
       <span class="hdr-time" id="hdrTime">19:30</span>
     </div>
   </div>
@@ -192,7 +196,7 @@
   <section class="cam-sec">
     <div class="cam-box">
       <div id="reader"></div>
-      <div class="cam-hint" id="camHint">📱 Arahkan kamera ke kartu QR</div>
+      <div class="cam-hint" id="camHint">Arahkan kamera ke kartu QR</div>
       <div class="cam-label">Letakkan QR di dalam kotak · jarak ±25–30 cm</div>
     </div>
     <div class="cam-status" id="camStatus">Menunggu scan...</div>
@@ -227,7 +231,7 @@
 <!-- HASIL SCAN (overlay) -->
 <div id="vHasil" class="hide">
   <div id="hasilPanel" class="hasil-panel ok">
-    <div class="hasil-ic" id="hasilIc">✓</div>
+    <div class="hasil-ic" id="hasilIc"></div>
     <div class="hasil-nama" id="hasilNama">Nama Jamaah</div>
     <div class="hasil-st" id="hasilSt">Hadir · tercatat 19:38</div>
     <div class="hasil-sub" id="hasilSub">Jazakallahu khoiro, silakan masuk.</div>
@@ -250,7 +254,7 @@
 <script>
 // ===== KONFIGURASI =====
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 26;
+var VERSI_APP = 27;
 var SYNC_MS = 10000;   // polling 10 detik (antar-tablet sinkron)
 
 var S = {
@@ -572,11 +576,11 @@ function startCamera() {
   }
 
   S.scanning = true;
-  $('camStatus').textContent = '⏳ Meminta izin kamera...';
+  $('camStatus').textContent = 'Meminta izin kamera...';
 
   // Jika izin tidak pernah dijawab / browser menahan permintaan, beri tahu setelah 10 detik
   var tunggu = setTimeout(() => {
-    if (!S.camAktif) $('camStatus').textContent = '⏳ Menunggu izin kamera — klik "Allow" di browser. Jika tidak muncul, buka di Chrome/Safari.';
+    if (!S.camAktif) $('camStatus').textContent = 'Menunggu izin kamera — klik "Allow" di browser. Jika tidak muncul, buka di Chrome/Safari.';
   }, 10000);
 
   var scanCfg = { fps: 15, qrbox: (w, h) => { var s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } };
@@ -615,7 +619,7 @@ function startCamera() {
     clearTimeout(tunggu);
     S.camAktif = true;
     show($('camHint'), false);
-    $('camStatus').textContent = '✅ Kamera aktif · menunggu scan...';
+    $('camStatus').innerHTML = '<span class="dot-buka" aria-hidden="true"></span>Kamera aktif · menunggu scan...';
     S.camW = $('reader').clientWidth;   // lebar yang dipakai library saat start
     sesuaikanKotakKamera();
   }).catch(e => {
@@ -642,7 +646,7 @@ function sesuaikanKotakKamera() {
     cekUkuranKamera();
     // Info diagnostik kecil (membantu saat uji di berbagai HP/tablet)
     var dec = ('BarcodeDetector' in window) ? 'bawaan' : 'JS';
-    $('camStatus').textContent = '✅ Kamera aktif · menunggu scan... (' + v.videoWidth + '×' + v.videoHeight + ' · decoder ' + dec + ')';
+    $('camStatus').innerHTML = '<span class="dot-buka" aria-hidden="true"></span>Kamera aktif · menunggu scan... (' + v.videoWidth + '×' + v.videoHeight + ' · decoder ' + dec + ')';
   }
   v.addEventListener('loadedmetadata', fit);
   v.addEventListener('resize', fit);   // mis. tablet/HP diputar
@@ -653,8 +657,8 @@ function camGagal(msg) {
   S.scanning = false;
   S.camAktif = false;
   show($('camHint'), true);
-  $('camHint').textContent = '❌ ' + msg;
-  $('camStatus').innerHTML = '❌ ' + esc(msg) + ' <button onclick="startCamera()" style="margin-left:8px">Coba lagi</button>';
+  $('camHint').textContent = msg;
+  $('camStatus').innerHTML = '<b style="color:#DC2626">Kamera bermasalah:</b> ' + esc(msg) + ' <button onclick="startCamera()" style="margin-left:8px">Coba lagi</button>';
 }
 
 // restart = true → kotak kamera dipertahankan (dipakai saat menyesuaikan ukuran)
@@ -764,9 +768,17 @@ function handleScan(id, sumber) {
 }
 
 // ===== TAMPILAN HASIL =====
+/* Ikon hasil scan sebagai SVG (emoji ⌛/⚠ tampil berbeda-beda di tablet/HP merek lain) */
+var IKON_HASIL = {
+  '✓': 'M5 12l5 5L20 7',
+  '⌛': 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 7v5l3 3',
+  '⚠': 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+};
 function tampilHasil(kelas, ic, judul, st, sub) {
   $('hasilPanel').className = 'hasil-panel ' + kelas;
-  $('hasilIc').textContent = ic;
+  $('hasilIc').innerHTML = IKON_HASIL[ic]
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + IKON_HASIL[ic] + '"/></svg>'
+    : esc(ic);
   $('hasilNama').textContent = judul;
   $('hasilSt').textContent = st;
   $('hasilSub').textContent = sub;

@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#D8001F">
 <title>Absensi Pengajian</title>
 <!-- Scanner QR & pembuat QR (dimuat dari CDN; jika gagal, absensi manual tetap jalan) -->
@@ -240,7 +240,9 @@
   #dashJam .it:active { background:var(--navyl); }
   /* bottom sheet: muncul dari bawah, judul menempel di atas saat isi digulir */
   #rwPanel, #spPanel { align-items:flex-end; padding:0; background:rgba(17,24,39,.45); }
-  .rw-box { width:100%; max-width:560px; max-height:88vh; overflow-y:auto; text-align:left; padding:0;
+  /* panel dari bawah mengikuti area layar yang TERLIHAT (di atas keyboard HP) → daftar tidak terpotong saat mencari */
+  #rwPanel, #spPanel { top:var(--vv-top, 0px); bottom:auto; height:var(--vv-h, 100%); }
+  .rw-box { width:100%; max-width:560px; max-height:min(88vh, calc(var(--vv-h, 100vh) - 16px)); overflow-y:auto; text-align:left; padding:0;
             border-radius:18px 18px 0 0; border:0; box-shadow:0 -8px 30px rgba(0,0,0,.18); animation:naik .2s ease-out;
             padding-bottom:env(safe-area-inset-bottom); overscroll-behavior:contain; }
   @keyframes naik { from { transform:translateY(40px); opacity:.6; } to { transform:none; opacity:1; } }
@@ -319,7 +321,12 @@
   #pesanKartu .pk-ft { font-size:12px; color:var(--mut); margin-top:8px; }
 
   /* tombol ✕ di kolom pencarian: hanya tampil bila kolom berisi teks (:placeholder-shown = kosong) */
-  .dot-buka { font-size:13px; line-height:1; flex:none; }
+  /* titik hijau "sesi terbuka" — digambar CSS agar identik di semua HP (bukan emoji) */
+  .dot-buka { display:inline-block; flex:none; width:10px; height:10px; border-radius:50%; background:#22C55E;
+              box-shadow:0 0 0 3px rgba(34,197,94,.22); margin:0 7px 0 3px; vertical-align:1px; animation:denyutHijau 2s ease-in-out infinite; }
+  .st-chip .dot-buka { width:7px; height:7px; box-shadow:0 0 0 2px rgba(34,197,94,.2); margin:0 5px 0 1px; vertical-align:1px; }
+  .scan-status .dot-buka { margin:0 3px; }
+  @keyframes denyutHijau { 50% { box-shadow:0 0 0 5px rgba(34,197,94,.10); } }
   .cari-wrap { position:relative; display:block; }
   .cari-wrap input { padding-right:42px; }
   .cari-x { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:32px; height:32px; padding:0; border-radius:50%;
@@ -604,7 +611,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 26;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 27;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -829,13 +836,13 @@ function renderHeader() {
   if (s && !S.siap) { st = 'memuat...'; cls = 'off'; }
   else if (!s) { $('sesiPetugas').textContent = 'Hari ini: belum ada sesi'; return; }
   else if (s.status === 'Ditutup') { st = 'ditutup'; cls = 'off'; }
-  else { st = '🟢 terbuka'; cls = 'on'; }
+  else { st = '<span class="dot-buka" aria-hidden="true"></span>terbuka'; cls = 'on'; }
   $('sesiPetugas').innerHTML = esc(s.hari + ', ' + tglPendek(s.tanggal) + ketSesi(s)) + ' · <span class="' + cls + '">' + st + '</span>';
 }
 
 /* ---------- panel "Pilih sesi" (admin): dikelompokkan per bulan, cari, muat bulan sebelumnya ---------- */
 var BLN_PANJANG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-function chipStatus(st) { return st === 'Ditutup' ? '<span class="st-chip off">ditutup</span>' : '<span class="st-chip on">🟢 terbuka</span>'; }
+function chipStatus(st) { return st === 'Ditutup' ? '<span class="st-chip off">ditutup</span>' : '<span class="st-chip on"><span class="dot-buka" aria-hidden="true"></span>terbuka</span>'; }
 function renderTombolSesi() {
   var s = S.sesi;
   $('sesiPilihT').innerHTML = s ? esc(s.hari + ', ' + tglPendek(s.tanggal) + ' ' + s.tanggal.slice(0, 4) + ketSesi(s)) + ' ' + chipStatus(s.status)
@@ -952,7 +959,7 @@ function terapkanPaket(pk) {
 function renderPilihanSesi() {
   var sel = $('selSesi'), cur = sel.value;
   sel.innerHTML = S.sesiList.map(function (s) {
-    return '<option value="' + esc(s.id) + '">' + esc(s.hari + ', ' + tglPendek(s.tanggal) + ' ' + s.tanggal.slice(0, 4) + ketSesi(s) + (s.status === 'Ditutup' ? ' · ditutup' : ' · 🟢 terbuka')) + '</option>';
+    return '<option value="' + esc(s.id) + '">' + esc(s.hari + ', ' + tglPendek(s.tanggal) + ' ' + s.tanggal.slice(0, 4) + ketSesi(s) + (s.status === 'Ditutup' ? ' · ditutup' : ' · terbuka')) + '</option>';
   }).join('') || '<option value="">Belum ada sesi</option>';
   if (cur) sel.value = cur;
   // pilihan keterangan: dari Pengaturan → Daftar Keterangan Sesi
@@ -1110,8 +1117,8 @@ function renderTombolScan() {
   $('btnScan').disabled = !aktif; $('btnFoto').disabled = !aktif; $('btnFoto2').disabled = !aktif;
   var el = $('scanStatus');
   el.className = 'scan-status ' + (koreksi ? 'fix' : st);
-  // sesi terbuka → 🟢 ; koreksi/menunggu/terkunci tetap memakai ikon
-  el.innerHTML = (st === 'ok' && !koreksi ? '<span class="dot-buka" aria-hidden="true">🟢</span>'
+  // sesi terbuka → titik hijau (CSS, sama di semua merek HP; emoji tampil berbeda di Oppo/Vivo); lainnya tetap ikon
+  el.innerHTML = (st === 'ok' && !koreksi ? '<span class="dot-buka" aria-hidden="true"></span>'
     : ikon(koreksi ? 'pen' : (st === 'ok' ? 'check' : (st === 'wait' ? 'loader' : 'lock')), st === 'wait' ? 'spin' : '')) + '<span>' + esc(info) + '</span>';
 }
 
@@ -2077,6 +2084,21 @@ $('btnLogout').onclick = function (e) { e.preventDefault(); logout(); };
 $('btnBukaSesi').onclick = bukaSesiHariIni;
 $('ketSesi').addEventListener('change', renderKet);
 $('btnSimpanKet').onclick = simpanKet;
+/* Ukur area layar yang terlihat (berkurang saat keyboard HP muncul) untuk panel dari bawah */
+(function () {
+  var vv = window.visualViewport; if (!vv) return;
+  var atur = function () {
+    var r = document.documentElement.style;
+    r.setProperty('--vv-h', Math.round(vv.height) + 'px');
+    r.setProperty('--vv-top', Math.round(vv.offsetTop) + 'px');
+  };
+  vv.addEventListener('resize', atur); vv.addEventListener('scroll', atur); atur();
+})();
+/* Saat mengetik di kolom cari panel, pastikan kolom & hasil tetap terlihat */
+['spQ'].forEach(function (id) {
+  $(id).addEventListener('focus', function () { setTimeout(function () { var b = $('spBox'); if (b) b.scrollTop = 0; }, 250); });
+});
+
 /* Tombol ✕ untuk mengosongkan semua kolom pencarian nama/ID/sesi */
 ['q', 'dashQ', 'susQ', 'spQ', 'kartuQ'].forEach(function (id) {
   var inp = $(id); if (!inp) return;
