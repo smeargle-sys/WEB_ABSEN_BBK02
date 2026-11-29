@@ -266,6 +266,25 @@
   .st-b.I { background:var(--izinbg); color:var(--izintx); } .st-b.A { background:var(--errbg); color:var(--err); }
   .st-b.X, .st-b.N { background:var(--grbg); color:var(--mut); }
 
+  /* susulan */
+  .sus-hd { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .sus-hd .info { flex:1; min-width:0; }
+  .sus-hd .nm { font-weight:700; font-size:15px; }
+  .sus-hd .sub { font-size:12px; color:var(--mut); }
+  .sus-hd .pc { flex:none; font-weight:700; font-size:14px; color:var(--navy); }
+  .sus .it .bt { flex:none; padding:7px 10px; font-size:13px; min-width:0; background:var(--navy); color:#fff; }
+  .sus .it .bt:disabled { background:#E5E7EB; color:var(--mut); }
+  .sus .it .ok { flex:none; text-align:right; font-size:12px; color:var(--ok); font-weight:700; }
+  .sus .it .ok small { display:block; font-weight:500; color:var(--mut); }
+  .sus .it .ok a { color:var(--mut); font-weight:500; text-decoration:underline; cursor:pointer; }
+  .tag.alpa { background:var(--errbg); color:var(--err); font-weight:700; }
+  .sus .jm { display:block; }
+  .sus .jm .top { display:flex; align-items:center; gap:8px; }
+  .sus .sl { display:flex; align-items:center; gap:8px; padding:7px 0 0 2px; font-size:13px; }
+  .sus .sl .t { flex:1; min-width:0; color:#374151; }
+  .badge-n { display:inline-block; margin-left:6px; background:var(--err); color:#fff; border-radius:99px; padding:1px 8px; font-size:12px; font-weight:700; }
+  .tag.izin { background:var(--izinbg); color:var(--izintx); font-weight:700; }
+
   /* kartu QR */
   .kartu-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px,1fr)); gap:10px; }
   .kartu { border:1.5px dashed #9CA3AF; border-radius:10px; padding:10px; text-align:center; background:#fff; page-break-inside:avoid; break-inside:avoid; }
@@ -344,6 +363,7 @@
     <div class="card hide" id="cardAdmin">
       <b>Menu Admin</b>
       <button class="btn btn-w" id="btnDash" style="margin-top:10px"><span data-ic="chart" class="ic-s"></span>Dashboard Kehadiran</button>
+      <button class="btn2 btn-w" id="btnSusulan" style="margin-top:8px"><span data-ic="pen" class="ic-s"></span>Catat Susulan<span class="badge-n hide" id="btnSusulanN"></span></button>
       <div class="row2" style="margin-top:8px">
         <button class="btn2" id="btnTutup"><span data-ic="lock" class="ic-s"></span><span id="btnTutupLbl">Tutup Sesi Ini</span></button>
         <button class="btn2" id="btnKartu"><span data-ic="printer" class="ic-s"></span>Cetak Kartu QR</button>
@@ -441,6 +461,7 @@
       <p class="muted" id="dashInfo" style="margin:8px 0 0"></p>
     </div>
     <div class="card" id="dashKpi"></div>
+    <div class="card hide" id="dashSus"></div>
     <div class="card">
       <div class="ct">% Kehadiran per Sesi<span class="muted">tap titik untuk detail</span></div>
       <div class="legend" id="dashLegend"></div>
@@ -456,6 +477,23 @@
       <div class="list dl" id="dashJam"></div>
       <p class="muted" id="dashCatatan" style="margin:8px 0 0"></p>
     </div>
+  </section>
+
+  <!-- SUSULAN (khusus admin) -->
+  <section id="vSusulan" class="hide">
+    <div class="card">
+      <div class="dash-hd"><b>Catat Susulan</b><button class="btn2" id="btnSusKembali"><span data-ic="back" class="ic-s"></span>Kembali</button></div>
+      <p class="muted" id="susInfo" style="margin:0 0 10px"></p>
+      <div class="seg" id="susView" style="margin-bottom:8px"><button data-v="sesi" class="on">Per sesi</button><button data-v="jamaah">Per jamaah</button></div>
+      <div class="chips" id="susChips" style="margin-top:0"><button data-f="belum" class="on">Belum susulan</button><button data-f="sudah">Sudah</button><button data-f="semua">Semua</button></div>
+      <input type="text" id="susQ" placeholder="Cari nama atau ID jamaah" autocomplete="off" style="margin-top:6px">
+      <p class="muted" id="susRingkas" style="margin:8px 0 0"></p>
+      <div class="row2" id="susKirim" style="margin-top:8px">
+        <a class="btn wa" id="susWA" target="_blank" rel="noopener"><span data-ic="chat" class="ic-s"></span>Kirim belum susulan</a>
+        <button class="btn2" id="susSalin"><span data-ic="copy" class="ic-s"></span>Salin teks</button>
+      </div>
+    </div>
+    <div id="susList"></div>
   </section>
 
   <!-- RIWAYAT PER JAMAAH (dari Dashboard) -->
@@ -667,7 +705,7 @@ function lanjutkanSesi(token) {
 }
 function sesiHabis(msg) {
   hapusLogin(); S.token = null; clearInterval(S.syncTimer); clearInterval(tungguTimer); stopLive();
-  show($('vAbsen'), false); show($('vKartu'), false); show($('vDash'), false); show($('vLoading'), false); show($('vLogin'), true);
+  show($('vAbsen'), false); show($('vKartu'), false); show($('vDash'), false); show($('vSusulan'), false); show($('vLoading'), false); show($('vLogin'), true);
   show($('btnLogout'), false); $('hUser').textContent = '';
   $('loginMsg').textContent = msg || 'Sesi login berakhir, silakan masukkan PIN lagi.';
 }
@@ -691,6 +729,7 @@ function afterLogin(paket) {
   show($('btnLogout'), true);
   show($('vLoading'), false); show($('vLogin'), false); show($('vAbsen'), true);
   show($('cardAdmin'), S.petugas.admin);
+  if (S.petugas.admin) muatRingkasSusulan();
   $('versiInfo').textContent = 'Versi aplikasi ' + VERSI_APP + ' · server ' + (S.versiServer || 'lama');
   if (S.versiServer < VERSI_APP) {
     $('bannerVersiT').textContent = 'Server masih versi lama (' + (S.versiServer || 'sebelum 4') + '). Admin: buka Apps Script → Deploy → Kelola deployment → Edit → Versi baru → Deploy. URL tidak berubah.';
@@ -1483,6 +1522,18 @@ function renderDash() {
     (d.jk === 'Semua' ? '<p class="muted" style="margin:8px 0 0">' + k.jamaah + ' jamaah dihitung · tepat waktu ' + pctTxt(k.pctTepat) + ' dari yang hadir</p>' : '') +
     '<p class="muted" style="margin:4px 0 0">Kurang &lt; ' + a.ambangKurang + '% · Perlu perhatian ' + a.ambangKurang + '–' + a.ambangPerhatian + '% · Baik ≥ ' + a.ambangPerhatian + '%</p>';
 
+  // kartu susulan (sesi wajib susulan dalam periode)
+  var su = d.susulan;
+  show($('dashSus'), !!(su && su.sesi));
+  if (su && su.sesi) {
+    var belum = su.wajib - su.sudah, pctS = su.wajib ? Math.round(su.sudah / su.wajib * 100) : 100;
+    $('dashSus').innerHTML = '<div class="ct">Susulan ' + esc(su.ket) + '<span class="muted">' + su.sesi + ' sesi dalam periode</span></div>' +
+      '<div class="kpi" style="grid-template-columns:repeat(3,1fr)"><div class="kur"><b class="num">' + belum + '</b><span>Belum susulan</span></div>' +
+      '<div class="baik"><b class="num">' + su.sudah + '</b><span>Sudah</span></div><div class="ses"><b class="num">' + su.wajib + '</b><span>Wajib</span></div></div>' +
+      '<div class="pbar" style="margin-top:8px"><i style="width:' + pctS + '%;background:var(--ok)"></i></div>' +
+      '<button class="btn2 btn-w" id="dashKeSusulan" style="margin-top:10px">' + ikon('pen', 'ic-s') + 'Buka Catat Susulan</button>';
+  }
+
   // rekap per bulan (hanya bila periode > 1 bulan)
   show($('dashBulanCard'), d.bulan.length > 1);
   $('dashBulan').innerHTML = d.bulan.map(function (b) {
@@ -1584,6 +1635,145 @@ function bukaRiwayat(id) {
 }
 function tutupRiwayat() { show($('rwPanel'), false); document.body.classList.remove('noscroll'); }
 
+/* ---------- susulan (jamaah alpa/izin pada sesi "Keterangan Wajib Susulan", dicentang admin) ---------- */
+var SU = { data: null, filter: 'belum', q: '', sibuk: {}, view: 'sesi' };
+/* Angka pengingat di Menu Admin: jumlah jamaah-sesi yang belum susulan (dimuat di latar setelah login admin) */
+function hitungBelumSusulan(d) {
+  var n = 0; (d && d.sesi || []).forEach(function (x) { n += x.wajib.length - x.sudah; }); return n;
+}
+function tampilBadgeSusulan() {
+  var n = hitungBelumSusulan(SU.data);
+  $('btnSusulanN').textContent = n ? n + ' belum' : '';
+  show($('btnSusulanN'), n > 0);
+}
+function muatRingkasSusulan() {
+  if (!S.petugas || !S.petugas.admin) return;
+  call('susulan', S.token).then(function (r) { SU.data = r; tampilBadgeSusulan(); }).catch(function () { /* diam: hanya pengingat */ });
+}
+/* Teks daftar belum susulan untuk WhatsApp / salin */
+function teksBelumSusulan() {
+  var d = SU.data; if (!d) return '';
+  var ket = (d.sesi[0] && d.sesi[0].ket) || (d.ket || []).join(' / ');
+  var sesi = d.sesi.filter(function (x) { return x.wajib.length > x.sudah; });
+  var tot = hitungBelumSusulan(d);
+  var hariIni = (function () { var t = new Date(); return t.getDate() + ' ' + BLN[t.getMonth()] + ' ' + t.getFullYear(); })();
+  var baris = ['*Daftar Belum Susulan — ' + ket + '*', (S.kelompok || '') + ' · per ' + hariIni, '',
+    tot ? 'Total: *' + tot + '* (dari ' + sesi.length + ' sesi)' : 'Semua jamaah sudah mengikuti susulan. Alhamdulillah.'];
+  sesi.forEach(function (x) {
+    var b = x.wajib.filter(function (w) { return !w.susulan; });
+    baris.push('', '*' + x.hari + ', ' + tglPendek(x.tanggal) + ' (' + b.length + ')*');
+    ['L', 'P'].forEach(function (jk) {
+      var g = b.filter(function (w) { return w.jk === jk; });
+      if (!g.length) return;
+      baris.push('_' + (jk === 'L' ? 'Pria' : 'Wanita') + '_');
+      g.forEach(function (w, i) { baris.push((i + 1) + '. ' + w.nama + ' (' + w.status.toLowerCase() + ')'); });
+    });
+  });
+  baris.push('', '_Mohon segera mengikuti susulan. Konfirmasi ke pengurus bila sudah._');
+  return baris.join('\n');
+}
+function bukaSusulan() {
+  if (!S.petugas || !S.petugas.admin) return;
+  stopLive();
+  denganProgres('Memuat data susulan...', function () { return call('susulan', S.token); }).then(function (r) {
+    SU.data = r; renderSusulan();
+    show($('vAbsen'), false); show($('vSusulan'), true);
+    history.pushState({ v: 'susulan' }, '', '#susulan'); window.scrollTo(0, 0);
+  }).catch(function (e) { toast('Data susulan belum bisa dimuat: ' + e.message, 'err', 4500); });
+}
+function tutupSusulan() { show($('vSusulan'), false); show($('vAbsen'), true); }
+function tglSusulan(t) { var p = String(t || '').split(' '); return p[0] ? tglPendek(p[0]) + (p[1] ? ' ' + p[1] : '') : ''; }
+function renderSusulan() {
+  var d = SU.data; if (!d) return;
+  // pakai penulisan asli dari tab Sesi bila ada; jika belum ada sesi, dari Pengaturan
+  var namaKet = (d.sesi[0] && d.sesi[0].ket) || (d.ket || []).join(' / ') || 'keterangan wajib susulan';
+  $('susInfo').innerHTML = 'Jamaah <b>alpa</b> atau <b>izin</b> pada sesi <b>' + esc(namaKet) + '</b> yang sudah ditutup wajib mengikuti susulan. ' +
+    'Tap <b>Tandai sudah</b> setelah jamaah mengikuti susulan. Status kehadiran asli tidak berubah.';
+  Array.prototype.forEach.call($('susChips').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-f') === SU.filter); });
+  Array.prototype.forEach.call($('susView').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === SU.view); });
+  $('susWA').href = 'https://wa.me/?text=' + encodeURIComponent(teksBelumSusulan());
+  show($('susKirim'), d.sesi.length > 0);
+  tampilBadgeSusulan();
+  var q = SU.q.trim().toLowerCase(), totBelum = 0, sesiBelum = 0;
+  d.sesi.forEach(function (x) { var b = x.wajib.length - x.sudah; totBelum += b; if (b) sesiBelum++; });
+  $('susRingkas').textContent = d.sesi.length
+    ? 'Belum susulan: ' + totBelum + ' jamaah dari ' + sesiBelum + ' sesi · ' + d.sesi.length + ' sesi ' + namaKet + ' tercatat.'
+    : '';
+  if (!d.sesi.length) {
+    $('susList').innerHTML = '<div class="card"><div class="kosong">Belum ada sesi ' + esc(namaKet) + ' yang ditutup.<br>Pastikan keterangan sesi sama dengan "Keterangan Wajib Susulan" di tab Pengaturan.</div></div>';
+    return;
+  }
+  if (SU.view === 'jamaah') { $('susList').innerHTML = htmlSusulanJamaah(q); return; }
+  var html = d.sesi.map(function (x) {
+    var daftar = x.wajib.filter(function (w) {
+      if (SU.filter === 'belum' && w.susulan) return false;
+      if (SU.filter === 'sudah' && !w.susulan) return false;
+      return !q || w.nama.toLowerCase().indexOf(q) >= 0 || w.id.toLowerCase().indexOf(q) >= 0;
+    });
+    if (!daftar.length && (q || SU.filter !== 'semua')) return '';
+    var p = x.tanggal.split('-'), pct = x.wajib.length ? Math.round(x.sudah / x.wajib.length * 100) : 100;
+    return '<div class="card sus"><div class="sus-hd"><div class="tgl"><b>' + (+p[2]) + '</b><span>' + BLN[+p[1] - 1] + '</span></div>' +
+      '<div class="info"><div class="nm">' + esc(x.hari) + ' · ' + esc(x.ket) + '</div><div class="sub">' + x.wajib.length + ' wajib susulan</div></div>' +
+      '<div class="pc num">' + x.sudah + '/' + x.wajib.length + ' sudah</div></div>' +
+      '<div class="pbar" style="margin:0 0 6px"><i style="width:' + pct + '%;background:var(--ok)"></i></div>' +
+      '<div class="list">' + (daftar.map(function (w) {
+        var k = x.id + '|' + w.id, sibuk = SU.sibuk[k];
+        var kanan = w.susulan
+          ? '<div class="ok">✓ Sudah<small>' + esc(tglSusulan(w.susulan)) + (w.oleh ? ' · ' + esc(w.oleh) : '') + '</small><a data-batal="' + esc(k) + '">batal</a></div>'
+          : '<button class="btn bt" data-tandai="' + esc(k) + '"' + (sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Menyimpan…' : 'Tandai sudah') + '</button>';
+        return '<div class="it"><div class="info"><div class="nm">' + esc(w.nama) + '</div><div class="sub">' +
+          '<span class="tag ' + (w.status === 'Izin' ? 'izin' : 'alpa') + '" style="margin-left:0">' + esc(w.status) + '</span> ' +
+          (w.jk === 'L' ? 'Pria' : 'Wanita') + ' · ' + esc(w.id) + '</div></div>' + kanan + '</div>';
+      }).join('') || '<div class="kosong" style="padding:10px 0">Semua sudah susulan ✓</div>') + '</div></div>';
+  }).join('');
+  $('susList').innerHTML = html || '<div class="card"><div class="kosong">Tidak ada jamaah yang cocok.</div></div>';
+}
+/* Tampilan per jamaah: urut dari tunggakan susulan terbanyak */
+function htmlSusulanJamaah(q) {
+  var per = {};
+  SU.data.sesi.forEach(function (x) {
+    x.wajib.forEach(function (w) {
+      var j = per[w.id] || (per[w.id] = { id: w.id, nama: w.nama, jk: w.jk, item: [], belum: 0 });
+      j.item.push({ x: x, w: w }); if (!w.susulan) j.belum++;
+    });
+  });
+  var daftar = Object.keys(per).map(function (k) { return per[k]; }).filter(function (j) {
+    if (q && j.nama.toLowerCase().indexOf(q) < 0 && j.id.toLowerCase().indexOf(q) < 0) return false;
+    if (SU.filter === 'belum') return j.belum > 0;
+    if (SU.filter === 'sudah') return j.item.length > j.belum;
+    return true;
+  }).sort(function (a, b) { return b.belum - a.belum || a.nama.localeCompare(b.nama); });
+  if (!daftar.length) return '<div class="card"><div class="kosong">' + (SU.filter === 'belum' && !q ? 'Semua jamaah sudah mengikuti susulan ✓' : 'Tidak ada jamaah yang cocok.') + '</div></div>';
+  return '<div class="card sus"><div class="list">' + daftar.map(function (j) {
+    var item = j.item.filter(function (it) { return SU.filter === 'semua' || (SU.filter === 'belum' ? !it.w.susulan : !!it.w.susulan); });
+    var sudahN = j.item.length - j.belum;
+    return '<div class="it jm"><div class="top"><div class="info"><div class="nm">' + esc(j.nama) + '</div>' +
+      '<div class="sub">' + (j.jk === 'L' ? 'Pria' : 'Wanita') + ' · ' + esc(j.id) +
+      (j.belum ? ' · <b style="color:var(--err)">belum ' + j.belum + ' sesi</b>' : '') + (sudahN ? ' · sudah ' + sudahN : '') + '</div></div></div>' +
+      item.map(function (it) {
+        var k = it.x.id + '|' + it.w.id, sibuk = SU.sibuk[k];
+        var kanan = it.w.susulan
+          ? '<div class="ok">✓ ' + esc(tglSusulan(it.w.susulan)) + ' <a data-batal="' + esc(k) + '">batal</a></div>'
+          : '<button class="btn bt" data-tandai="' + esc(k) + '"' + (sibuk ? ' disabled' : '') + '>' + (sibuk ? 'Menyimpan…' : 'Tandai sudah') + '</button>';
+        return '<div class="sl"><span class="t">' + esc(it.x.hari) + ', ' + tglPendek(it.x.tanggal) +
+          ' <span class="tag ' + (it.w.status === 'Izin' ? 'izin' : 'alpa') + '">' + esc(it.w.status) + '</span></span>' + kanan + '</div>';
+      }).join('') + '</div>';
+  }).join('') + '</div></div>';
+}
+function ubahSusulan(kunci, sudah) {
+  var p = kunci.split('|'), sesiId = p[0], id = p.slice(1).join('|');
+  SU.sibuk[kunci] = true; renderSusulan();
+  call('tandaiSusulan', S.token, sesiId, id, sudah).then(function (r) {
+    SU.data.sesi.forEach(function (x) {
+      if (x.id !== sesiId) return;
+      x.wajib.forEach(function (w) { if (w.id === r.id) { w.susulan = r.susulan; w.oleh = r.oleh; } });
+      x.sudah = x.wajib.filter(function (w) { return w.susulan; }).length;
+    });
+    toast(sudah ? 'Susulan tercatat ✓' : 'Susulan dibatalkan', 'ok', 2000);
+  }).catch(function (e) { toast(e.message, 'err', 4500); })
+    .then(function () { delete SU.sibuk[kunci]; renderSusulan(); });
+}
+
 /* Grafik garis SVG: % per sesi (Total / Pria / Wanita) + garis ambang */
 function gambarGrafik() {
   var d = D.data, el = $('dashChart');
@@ -1653,6 +1843,25 @@ function gambarGrafik() {
 }
 
 $('btnDash').onclick = bukaDash;
+$('btnSusulan').onclick = bukaSusulan;
+$('dashSus').onclick = function (e) {
+  if (!e.target.closest('#dashKeSusulan')) return;
+  if (history.state && history.state.v === 'dash') { history.back(); setTimeout(bukaSusulan, 300); } else { tutupDash(); bukaSusulan(); }
+};
+$('btnSusKembali').onclick = function () { if (history.state && history.state.v === 'susulan') history.back(); else tutupSusulan(); };
+$('susChips').onclick = function (e) { var b = e.target.closest('button'); if (b) { SU.filter = b.getAttribute('data-f'); renderSusulan(); } };
+$('susQ').addEventListener('input', function () { SU.q = this.value; renderSusulan(); });
+$('susView').onclick = function (e) { var b = e.target.closest('button'); if (b) { SU.view = b.getAttribute('data-v'); renderSusulan(); } };
+$('susSalin').onclick = function () {
+  var t = teksBelumSusulan(), ok = function () { toast('Daftar belum susulan disalin.'); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, function () { salinCadangan(t, ok); }); else salinCadangan(t, ok);
+};
+$('susList').onclick = function (e) {
+  var t = e.target.closest('[data-tandai]');
+  if (t) { ubahSusulan(t.getAttribute('data-tandai'), true); return; }
+  var b = e.target.closest('[data-batal]');
+  if (b && window.confirm('Batalkan catatan susulan jamaah ini?')) ubahSusulan(b.getAttribute('data-batal'), false);
+};
 $('btnDashKembali').onclick = function () { if (history.state && history.state.v === 'dash') history.back(); else tutupDash(); };
 $('dashAwal').onchange = function () { D.awal = this.value; if (D.akhir < D.awal) D.akhir = D.awal; muatDash(); };
 $('dashAkhir').onchange = function () { D.akhir = this.value; if (D.awal > D.akhir) D.awal = D.akhir; muatDash(); };
@@ -1744,6 +1953,7 @@ window.addEventListener('popstate', function () {
   if (!$('rwPanel').classList.contains('hide')) { tutupRiwayat(); return; }   // Back: tutup panel riwayat, tetap di Dashboard
   if (!$('vKartu').classList.contains('hide')) tutupKartu();
   if (!$('vDash').classList.contains('hide')) tutupDash();
+  if (!$('vSusulan').classList.contains('hide')) tutupSusulan();
   if (qrLive || $('scanArea').classList.contains('full')) { scanLewatHistory = false; stopLive(); renderList(); }
 });
 

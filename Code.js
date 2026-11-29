@@ -74,6 +74,7 @@ const DEFAULT_SET = [
   ['Batas Tepat Waktu', '19:45', 'Hadir SETELAH jam ini dicatat TERLAMBAT (tetap dihitung hadir). Format JJ:MM'],
   ['Jam Tutup Sesi', '23:59', 'Sesi ditutup otomatis jam ini — yang tidak tercatat = Alpa (format JJ:MM, harus setelah jam buka)'],
   ['Batas Sering Terlambat (%)', 50, 'Filter dashboard "Sering Terlambat": jamaah yang terlambat pada >= persen ini dari kehadirannya'],
+  ['Keterangan Wajib Susulan', 'Penyampaian Tex', 'Sesi dengan keterangan ini mewajibkan jamaah yang ALPA atau IZIN mengikuti susulan (dicatat admin di menu Susulan). Pisahkan dengan koma bila lebih dari satu'],
   ['Batas Alpa Beruntun', 3, 'Label "pernah alpa N× berturut-turut" (aplikasi admin) & sorotan merah (tab Dashboard) muncul jika rangkaian alpa berturut-turut TERPANJANG jamaah dalam periode mencapai angka ini (jumlah sesi)'],
   ['Izin Dihitung Hadir', 'TIDAK', 'TIDAK = izin tercatat & dihitung sebagai sesi wajib (mengurangi %). YA = izin dianggap hadir'],
   ['Daftar Keterangan Sesi', 'Pengajian rutin, Pengajian Lansia, Pengajian Remaja, ASAD', 'Pilihan keterangan sesi, pisahkan dengan koma. Pilihan PERTAMA dipakai untuk sesi yang dibuka otomatis. Muncul sebagai dropdown di aplikasi & tab Sesi'],
@@ -228,6 +229,8 @@ function bacaSettings_() {
       return out.length ? out : ['Pengajian rutin'];
     })(),
     alpaBeruntun: Math.max(1, Math.round(num(map['Batas Alpa Beruntun'], 3))),
+    ketSusulan: String(map.hasOwnProperty('Keterangan Wajib Susulan') ? map['Keterangan Wajib Susulan'] : 'Penyampaian Tex')
+      .split(/[,;]/).map(x => x.trim().toLowerCase()).filter(Boolean),
     seringTelat: (function () { let v = num(map['Batas Sering Terlambat (%)'], 50); if (v > 0 && v <= 1) v *= 100; return v; })(),
   };
 }
@@ -618,6 +621,74 @@ function tutupSesiOtomatis() {
 // ---------------------------------------------------------------------
 // Absensi
 // ---------------------------------------------------------------------
+// ---------------------------------------------------------------------
+// Susulan: jamaah ALPA/IZIN pada sesi berketerangan "Keterangan Wajib Susulan" (mis. Penyampaian Tex)
+// wajib mengikuti susulan. Dicatat di tab Absensi kolom M (Susulan = waktu) & N (Petugas Susulan).
+// Kolom ini SENGAJA di luar HDR.ABSEN: alur scan/tutup sesi/koreksi tetap menulis 12 kolom & tidak menyentuhnya.
+// Status asli (Alpa/Izin) tidak diubah → % kehadiran tetap apa adanya.
+// ---------------------------------------------------------------------
+const SUS_COL = 13;   // M = Susulan, N = Petugas Susulan
+function wajibSusulan_(s, set) {
+  const k = String(s && s.ket || '').trim().toLowerCase();
+  return !!k && (set || getSettings_()).ketSusulan.indexOf(k) >= 0;
+}
+function pastikanKolomSusulan_(sh) {
+  if (sh.getMaxColumns() < SUS_COL + 1) sh.insertColumnsAfter(sh.getMaxColumns(), SUS_COL + 1 - sh.getMaxColumns());
+  const h = sh.getRange(1, SUS_COL, 1, 2).getValues()[0];
+  if (String(h[0]).trim() !== 'Susulan' || String(h[1]).trim() !== 'Petugas Susulan') {
+    sh.getRange(1, SUS_COL, 1, 2).setValues([['Susulan', 'Petugas Susulan']]);
+    styleHeader_(sh, SUS_COL + 1);
+  }
+}
+function susulanData_() {
+  const set = getSettings_();
+  const sesi = getSesiList_().filter(s => s.status === SESI_TUTUP && wajibSusulan_(s, set))
+    .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  const out = { ket: set.ketSusulan, sesi: [] };
+  if (!sesi.length) return out;
+  const sh = sheet_(SH.ABSEN);
+  const lr = sh.getLastRow();
+  const nCol = Math.min(SUS_COL + 1, sh.getMaxColumns());
+  const rows = lr >= 2 ? sh.getRange(2, 1, lr - 1, nCol).getValues() : [];
+  const per = {};
+  sesi.forEach(s => { per[s.id] = { id: s.id, tanggal: s.tanggal, hari: s.hari || hariDari_(s.tanggal), ket: s.ket, wajib: [] }; });
+  rows.forEach(r => {
+    const x = per[String(r[AX.SESI])]; if (!x) return;
+    const st = String(r[AX.STATUS] || '').trim();
+    if (st !== ST.A && st !== ST.I) return;
+    const w = r[SUS_COL - 1];
+    x.wajib.push({ id: String(r[AX.ID]).trim().toUpperCase(), nama: String(r[AX.NAMA] || r[AX.ID]), jk: normJK_(r[AX.JK]), status: st,
+      susulan: w ? (w instanceof Date ? fmt_(w, 'yyyy-MM-dd HH:mm') : String(w)) : '', oleh: String(r[SUS_COL] || '') });
+  });
+  out.sesi = sesi.map(s => {
+    const x = per[s.id];
+    x.wajib.sort((a, b) => (!!a.susulan - !!b.susulan) || a.nama.localeCompare(b.nama, 'id'));
+    x.sudah = x.wajib.filter(w => w.susulan).length;
+    return x;
+  });
+  return out;
+}
+function tandaiSusulan_(sesiId, jamaahId, sudah, olehNama) {
+  const s = getSesiList_().find(x => x.id === sesiId);
+  if (!s) throw new Error('Sesi tidak ditemukan');
+  if (!wajibSusulan_(s)) throw new Error('Sesi ini tidak mewajibkan susulan (cek Keterangan Wajib Susulan di Pengaturan).');
+  const id = String(jamaahId || '').trim().toUpperCase();
+  const sh = sheet_(SH.ABSEN);
+  pastikanKolomSusulan_(sh);
+  const lr = sh.getLastRow();
+  const kunci = lr >= 2 ? sh.getRange(2, 1, lr - 1, AX.STATUS + 1).getValues() : [];
+  let baris = -1, st = '';
+  for (let i = 0; i < kunci.length; i++) {
+    if (String(kunci[i][AX.SESI]) === sesiId && String(kunci[i][AX.ID]).trim().toUpperCase() === id) { baris = i + 2; st = String(kunci[i][AX.STATUS] || '').trim(); break; }
+  }
+  if (baris < 0) throw new Error('Data absensi jamaah ini pada sesi tersebut tidak ditemukan.');
+  if (st !== ST.A && st !== ST.I) throw new Error('Jamaah ini tercatat ' + (st || 'kosong') + ' — tidak wajib susulan.');
+  const now = new Date();
+  sh.getRange(baris, SUS_COL, 1, 2).setValues([sudah ? [now, olehNama] : ['', '']]);
+  log_(sudah ? 'Susulan' : 'Batal susulan', sesiId + ' · ' + id + ' oleh ' + olehNama);
+  return { sesiId: sesiId, id: id, susulan: sudah ? fmt_(now, 'yyyy-MM-dd HH:mm') : '', oleh: sudah ? olehNama : '' };
+}
+
 function readAbsen_() {
   const sh = sheet_(SH.ABSEN);
   const lr = sh.getLastRow();
@@ -834,6 +905,7 @@ function rekapPesan_(s) {
     '*Alpa (' + n.A + ')*', perJK(L.A),
     '',
     '*Izin (' + n.I + ')*', perJK(L.I),
+    ...(wajibSusulan_(s, set) && (n.A + n.I) ? ['', '_Jamaah alpa & izin di atas wajib mengikuti ' + s.ket.trim() + ' susulan._'] : []),
     '',
     '*Terlambat (' + n.T + ')* — batas ' + set.batasTepat,
     // tampilkan jam kedatangan (lebih mudah dipahami daripada "+x mnt"); urut dari yang datang paling akhir
@@ -938,6 +1010,18 @@ const API = {
     const p = auth_(token);
     if (!p.admin) throw new Error('Hanya admin yang bisa membuka Dashboard.');
     return dashboardData_(awal, akhir, jk);
+  },
+  /** Susulan (admin): daftar jamaah wajib susulan dari sesi berketerangan "Keterangan Wajib Susulan" yang sudah ditutup. */
+  susulan: function (token) {
+    const p = auth_(token);
+    if (!p.admin) throw new Error('Hanya admin yang bisa membuka menu Susulan.');
+    return susulanData_();
+  },
+  /** Tandai / batalkan susulan satu jamaah pada satu sesi. sudah = true | false */
+  tandaiSusulan: function (token, sesiId, jamaahId, sudah) {
+    const p = auth_(token);
+    if (!p.admin) throw new Error('Hanya admin yang bisa mencatat susulan.');
+    return withLock_(() => tandaiSusulan_(sesiId, jamaahId, !!sudah, p.nama));
   },
   rekapPesan: function (token, sesiId) {
     const p = auth_(token);
@@ -1247,8 +1331,20 @@ function dashboardData_(awal, akhir, jk) {
       pct: x.pct, pctL: x.pctL, pctP: x.pctP })),
     jamaah: R.jamaah.map(j => ({ id: j.id, nama: j.nama, jk: j.jk, hadir: j.hadir, telat: j.telat, pctTepat: j.pctTepat, izin: j.izin,
       alpa: j.alpa, kecuali: j.kecuali, dihitung: j.dihitung, pct: j.pct, beruntun: j.beruntun, kategori: j.kategori, riwayat: kodeRiw(j) })),
+    susulan: ringkasSusulan_(awal, akhir, jk),
     dibuat: fmt_(new Date(), 'dd/MM/yyyy HH:mm'),
   };
+}
+/** Ringkasan susulan untuk Dashboard (sesi wajib susulan dalam periode & filter jenis kelamin). */
+function ringkasSusulan_(awal, akhir, jk) {
+  const d = susulanData_();
+  const sesi = d.sesi.filter(x => x.tanggal.slice(0, 7) >= awal && x.tanggal.slice(0, 7) <= akhir);
+  let wajib = 0, sudah = 0;
+  sesi.forEach(x => x.wajib.forEach(w => {
+    if (jk !== 'Semua' && w.jk !== jk) return;
+    wajib++; if (w.susulan) sudah++;
+  }));
+  return { ket: (d.sesi[0] && d.sesi[0].ket) || d.ket.join(' / '), sesi: sesi.length, wajib: wajib, sudah: sudah };
 }
 
 function refreshDashboard_() {
