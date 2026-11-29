@@ -59,7 +59,7 @@ const AX = { KEY: 0, SESI: 1, TGL: 2, ID: 3, NAMA: 4, JK: 5, STATUS: 6, METODE: 
 
 // Naikkan angka ini setiap kali Code.gs diubah. Web app akan memperingatkan jika server masih versi lama
 // (artinya lupa: Deploy -> Kelola deployment -> Edit -> Versi baru).
-const VERSI_SERVER = 23;
+const VERSI_SERVER = 24;
 
 const SENSUS_ID_DEFAULT = '1jgTL5COMzaDnvnnOTL_0DhQOlycHFaSS7HavLhR7IW0'; // file "SENSUS BBK02 Dashboard"
 
@@ -778,6 +778,7 @@ function simpanAbsen_(sesi, changes, petugas) {
   const appends = [];
   const ditolak = [];
   const sudah = [];   // sudah tercatat dengan status yang sama (oleh petugas lain / sebelumnya) -> tidak ditimpa
+  const konflik = [];   // status di server sudah diubah petugas lain sebelum layar petugas ini ter-update -> tidak ditimpa
   const tulis = {};   // id -> status yang benar-benar ditulis (untuk cache sinkron)
   const tulisInfo = {};   // id -> [jam, petugas, metode] (untuk Timeline)
   const kini = getAbsenSesi_(sesi.id).absen;   // status terkini (cache = sheet, dijaga di dalam lock)
@@ -794,6 +795,14 @@ function simpanAbsen_(sesi, changes, petugas) {
     if (keyRow[key] && status && (kini[id] || '') === status) {
       // Scan ganda: status sama sudah tercatat -> pertahankan petugas & waktu scan PERTAMA
       sudah.push(id);
+      return;
+    }
+    // Konflik antar-petugas (HANYA saat sesi terbuka; mode koreksi Admin pada sesi ditutup tidak dibatasi):
+    // c.dari = status yang terlihat di layar petugas saat mengubah. Bila server sudah berbeda (diubah petugas lain
+    // sebelum layar ter-update) -> tolak. Pengecualian: Hadir lewat scan (bukti jamaah benar-benar hadir) tetap boleh.
+    const buktiHadir = status === ST.H && /^(Scan QR|Foto QR|Ketik ID|Mandiri)/.test(metode);
+    if (sesi.status !== SESI_TUTUP && c.dari != null && String(c.dari) !== (kini[id] || '') && !buktiHadir) {
+      konflik.push(id);
       return;
     }
     const telat = (status === ST.H && menitTelat > 0) ? menitTelat : 0;
@@ -823,7 +832,7 @@ function simpanAbsen_(sesi, changes, petugas) {
   } else { const sn = bacaSnapSesi_(sesi.id); snap = { absen: sn.absen, telat: sn.telat, info: sn.info }; }
   snap.ver = Math.max(Date.now(), (snap.ver || 0) + 1);
   simpanCacheAbsen_(sesi.id, snap);
-  return { tersimpan: n, ditolak: ditolak, sudah: sudah, ver: snap.ver, absen: snap.absen, telat: snap.telat || {}, info: snap.info || {} };
+  return { tersimpan: n, ditolak: ditolak, sudah: sudah, konflik: konflik, ver: snap.ver, absen: snap.absen, telat: snap.telat || {}, info: snap.info || {} };
 }
 
 // ---------------------------------------------------------------------

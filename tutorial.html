@@ -173,7 +173,7 @@ var TOPIK = [
   { id: 'pantau', peran: 'petugas', judul: 'Memantau siapa yang belum datang',
     kapan: 'Selama pengajian, untuk melihat progres & urutan kedatangan.',
     langkah: [
-      { s: 'p-stat', t: 'stat', teks: 'Lihat ringkasan <b>Hadir · Terlambat · Izin · Belum</b>.', kecil: 'Data petugas lain & kiosk ikut muncul dalam ±10–15 detik.' },
+      { s: 'p-stat', t: 'stat', teks: 'Lihat ringkasan <b>Hadir · Terlambat · Izin · Belum</b>.', kecil: 'Data petugas lain & kiosk ikut muncul dalam ±5 detik.' },
       { s: 'p-belum', t: 'chip', teks: 'Tap chip <b>Belum</b> untuk melihat yang belum datang.' },
       { s: 'p-belum', t: 'daftar', teks: 'Daftar hanya berisi jamaah yang belum tercatat.' },
       { s: 'p-timeline', t: 'tab', teks: 'Tab <b>Timeline</b> menampilkan urutan kedatangan.' },
@@ -200,7 +200,9 @@ var TOPIK = [
       ['Tombol Scan QR abu-abu', 'Sesi belum dibuka / sudah ditutup / data masih dimuat'],
       ['Kamera hitam', 'Izinkan kamera di browser; tutup aplikasi lain yang memakai kamera; pakai <b>Dari Foto</b>'],
       ['QR sulit terbaca', 'Jarak ±25–30 cm, cahaya cukup, kartu tidak terlipat'],
-      ['"Gagal menyimpan … mencoba lagi"', 'Internet lambat — data dicoba simpan ulang otomatis; jangan tutup aplikasi'] ] } },
+      ['"Gagal menyimpan … mencoba lagi"', 'Internet lambat — data dicoba simpan ulang otomatis; jangan tutup aplikasi'],
+      ['"… sudah dicatat … oleh Petugas A"', 'Jamaah sudah dicatat petugas lain lebih dulu. Catatan pertama dipertahankan, layar Anda sudah diperbarui'],
+      ['"… perubahan Anda tidak disimpan"', 'Petugas lain mengubah status lebih dulu. Lihat status terbaru di layar; ubah lagi bila memang perlu'] ] } },
 
   // ===================== KIOSK =====================
   { id: 'kiosk-siap', peran: 'kiosk', judul: 'Menyiapkan kiosk di tablet',

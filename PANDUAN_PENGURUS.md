@@ -106,7 +106,18 @@ Jam Buka Sesi  ──►  scan kartu QR (petugas / kiosk)  ──►  Jam Tutup 
 | Merah lembut | Alpa (setelah sesi ditutup) |
 | Polos | Belum datang (sesi masih terbuka) |
 
-Data tersimpan otomatis dan tersinkron ke HP petugas lain & kiosk dalam ±10–15 detik.
+Data tersimpan otomatis dan tersinkron ke HP petugas lain & kiosk dalam **±5 detik** (dan langsung saat aplikasi dibuka kembali).
+
+**Dua petugas mencatat jamaah yang sama** (sesi masih terbuka):
+
+| Kejadian | Hasil |
+|---|---|
+| Jamaah sudah dicatat Hadir oleh petugas lain, Anda juga tap/scan Hadir | Catatan pertama dipertahankan. Muncul pesan *"… sudah dicatat hadir oleh Petugas A pukul 19:40"* dan baris jamaah disorot |
+| Jamaah sudah dicatat petugas lain, Anda tap status **berbeda** (mis. Izin) sebelum layar Anda ter-update | **Ditolak** — pesan *"… — perubahan Anda tidak disimpan"*, layar langsung ter-update |
+| Anda mengubah status **setelah** melihat status terbaru di layar | Diizinkan (perubahan disengaja) |
+| Jamaah tercatat Izin, lalu datang dan **di-scan QR** | Berubah menjadi Hadir (scan = bukti hadir) |
+
+Aturan ini **tidak berlaku untuk koreksi Admin** pada sesi yang sudah ditutup.
 
 ---
 
