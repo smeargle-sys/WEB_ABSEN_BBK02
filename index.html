@@ -611,7 +611,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 27;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 28;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -852,9 +852,28 @@ function bukaPanelSesi() {
   if (!S.petugas || !S.petugas.admin) return;
   S.spQ = ''; $('spQ').value = '';
   renderPanelSesi(); show($('spPanel'), true); document.body.classList.add('noscroll');
+  segarkanDaftarSesi();   // ambil status terbaru (mis. sesi yang ditutup admin lain)
   var on = $('spList').querySelector('.sp-it.on'); $('spBox').scrollTop = 0;
   if (on) on.scrollIntoView({ block: 'center' });
   history.pushState({ v: 'sesi' }, '', '#sesi');
+}
+/* Samakan status/jam/keterangan sesi di DAFTAR (panel Pilih sesi) dengan data server terbaru.
+   Mis. sesi ditutup oleh admin lain → di perangkat ini daftar juga menampilkan "ditutup". */
+function gabungStatusSesi(baru) {
+  var berubah = false, idx = {};
+  (S.sesiList || []).forEach(function (x) { idx[x.id] = x; });
+  (baru || []).forEach(function (b) {
+    var x = idx[b.id]; if (!x) return;
+    ['status', 'tutup', 'buka', 'ket', 'oleh'].forEach(function (k) {
+      if (b[k] !== undefined && (b[k] || '') !== (x[k] || '')) { x[k] = b[k]; berubah = true; }
+    });
+  });
+  if (!berubah) return;
+  renderPilihanSesi(); if (S.petugas && S.petugas.admin) renderTombolSesi();
+  if (!$('spPanel').classList.contains('hide')) renderPanelSesi();
+}
+function segarkanDaftarSesi() {
+  call('init', S.token).then(function (r) { gabungStatusSesi(r && r.sesi); }).catch(function () { /* diam: daftar tetap seperti sebelumnya */ });
 }
 function tutupPanelSesi() { show($('spPanel'), false); document.body.classList.remove('noscroll'); }
 function renderPanelSesi() {
@@ -1145,6 +1164,7 @@ function terapkanServer(r) {
     }
   }
   if (r.status && r.status !== S.sesi.status) { S.sesi.status = r.status; updateBannerTutup(); renderList(); }
+  if (r.sesi) gabungStatusSesi([Object.assign({}, r.sesi, { status: r.status || r.sesi.status })]);   // daftar sesi ikut terbarui
   if (r.ver) S.ver = r.ver;
   if (r.sama || !r.absen) return;
   var ids = {}, berubah = false;
