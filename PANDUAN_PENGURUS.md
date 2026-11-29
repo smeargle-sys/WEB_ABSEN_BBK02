@@ -1,6 +1,6 @@
 # Panduan Pengurus — Absensi Pengajian BBK02
 
-Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **23**.
+Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **26**.
 
 > **Lebih suka melihat tampilan langsung?** Buka **tutorial interaktif** bergambar (langkah demi langkah, tombol ditandai):
 > https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html
@@ -106,7 +106,7 @@ Jam Buka Sesi  ──►  scan kartu QR (petugas / kiosk)  ──►  Jam Tutup 
 | Merah lembut | Alpa (setelah sesi ditutup) |
 | Polos | Belum datang (sesi masih terbuka) |
 
-Data tersimpan otomatis dan tersinkron ke HP petugas lain & kiosk dalam **±5 detik** (dan langsung saat aplikasi dibuka kembali).
+Data tersimpan otomatis dan tersinkron ke HP petugas lain & kiosk dalam **±3 detik** (dan langsung saat aplikasi dibuka kembali).
 
 **Dua petugas mencatat jamaah yang sama** (sesi masih terbuka):
 
@@ -116,6 +116,8 @@ Data tersimpan otomatis dan tersinkron ke HP petugas lain & kiosk dalam **±5 de
 | Jamaah sudah dicatat petugas lain, Anda tap status **berbeda** (mis. Izin) sebelum layar Anda ter-update | **Ditolak** — pesan *"… — perubahan Anda tidak disimpan"*, layar langsung ter-update |
 | Anda mengubah status **setelah** melihat status terbaru di layar | Diizinkan (perubahan disengaja) |
 | Jamaah tercatat Izin, lalu datang dan **di-scan QR** | Berubah menjadi Hadir (scan = bukti hadir) |
+
+Bila beberapa jamaah sekaligus terkena aturan ini, pesan tampil sebagai **kartu berdaftar** (dikelompokkan *Tidak disimpan* / *Sudah dicatat*, lengkap dengan petugas & jam), hilang sendiri ±8 detik atau tap ✕.
 
 Aturan ini **tidak berlaku untuk koreksi Admin** pada sesi yang sudah ditutup.
 
@@ -152,6 +154,9 @@ Ada di bawah pilihan sesi (hanya tampil untuk Admin).
 | **Catat Susulan** (angka merah = jumlah belum) | Lihat [bagian 8](#8-susulan-penyampaian-tex) |
 | **Tutup Sesi Ini** | Menutup sesi sekarang (tap dua kali untuk konfirmasi). Yang belum tercatat → Alpa |
 | **Cetak Kartu QR** | Lihat [bagian 10](#10-kartu-qr-jamaah) |
+
+**Memilih sesi**
+Tap kotak **Sesi pengajian** → panel **Pilih sesi** muncul dari bawah, dikelompokkan per bulan, dengan status *terbuka*/*ditutup* dan kolom **cari** (mis. "26 Nov", "Agustus", "Tex"). Awalnya dimuat 20 sesi terbaru; tap **Muat bulan sebelumnya** untuk sesi yang lebih lama. Tutup panel dengan ✕, ketuk area gelap, atau tombol Back.
 
 **Koreksi setelah sesi ditutup**
 Pilih sesi yang sudah ditutup → cari nama jamaah → tap **Hadir** atau **Izin** (atau scan). Baris Alpa diubah, bukan ditambah; petugas tercatat atas nama admin dan koreksi masuk tab **Log**. Dashboard ikut diperbarui.

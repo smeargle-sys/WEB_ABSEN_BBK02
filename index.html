@@ -239,7 +239,7 @@
   #dashJam .it { cursor:pointer; }
   #dashJam .it:active { background:var(--navyl); }
   /* bottom sheet: muncul dari bawah, judul menempel di atas saat isi digulir */
-  #rwPanel { align-items:flex-end; padding:0; background:rgba(17,24,39,.45); }
+  #rwPanel, #spPanel { align-items:flex-end; padding:0; background:rgba(17,24,39,.45); }
   .rw-box { width:100%; max-width:560px; max-height:88vh; overflow-y:auto; text-align:left; padding:0;
             border-radius:18px 18px 0 0; border:0; box-shadow:0 -8px 30px rgba(0,0,0,.18); animation:naik .2s ease-out;
             padding-bottom:env(safe-area-inset-bottom); overscroll-behavior:contain; }
@@ -289,6 +289,43 @@
   .sus .sl .t { flex:1; min-width:0; color:#374151; }
   .badge-n { display:inline-block; margin-left:6px; background:var(--err); color:#fff; border-radius:99px; padding:1px 8px; font-size:12px; font-weight:700; }
   .tag.izin { background:var(--izinbg); color:var(--izintx); font-weight:700; }
+
+  /* pilih sesi (admin): tombol + panel dari bawah */
+  .sesi-pilih { width:100%; display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #CBD5E1; border-radius:10px;
+                padding:10px 12px; font-size:16px; font-weight:600; color:var(--ink); text-align:left; }
+  .sesi-pilih > span:first-child { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sesi-pilih .ic { color:var(--mut); transform:rotate(-90deg); }
+  .st-chip { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px; vertical-align:1px; }
+  .st-chip.on { background:var(--okbg); color:var(--ok); } .st-chip.off { background:var(--grbg); color:var(--mut); }
+  .sp-bln { font-size:12px; font-weight:800; letter-spacing:.06em; color:var(--mut); margin:14px 2px 6px; text-transform:uppercase; }
+  .sp-bln:first-child { margin-top:2px; }
+  .sp-it { width:100%; display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--bd); border-radius:12px;
+           padding:8px 10px; margin-bottom:6px; text-align:left; font-weight:500; color:var(--ink); }
+  .sp-it.on { border-color:var(--navy); box-shadow:inset 3px 0 0 var(--navy); background:var(--navyl); }
+  .sp-it .info { flex:1; min-width:0; }
+  .sp-it .nm { font-weight:700; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sp-it .sub { font-size:12px; color:var(--mut); }
+  /* kartu pesan berdaftar (beberapa jamaah sekaligus) */
+  #pesanKartu { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 16px); transform:translateX(-50%); z-index:71;
+                width:min(92%, 420px); background:#fff; border:1px solid #FCD34D; border-left:5px solid var(--kunyit); border-radius:14px;
+                box-shadow:0 10px 30px rgba(0,0,0,.22); padding:12px 12px 10px 14px; animation:naik .2s ease-out; }
+  #pesanKartu .pk-hd { display:flex; align-items:flex-start; gap:8px; font-weight:800; font-size:15px; color:#78350F; }
+  #pesanKartu .pk-hd span { flex:1; }
+  #pesanKartu .pk-hd button { flex:none; width:30px; height:30px; padding:0; border-radius:50%; background:var(--grbg); color:#374151; display:inline-flex; align-items:center; justify-content:center; }
+  #pesanKartu .pk-g { font-size:12px; font-weight:700; color:var(--mut); margin:8px 0 2px; }
+  #pesanKartu .pk-i { font-size:14px; padding:3px 0; }
+  #pesanKartu .pk-i b { font-weight:700; }
+  #pesanKartu .pk-i small { display:block; font-size:12px; color:var(--mut); }
+  #pesanKartu .pk-ft { font-size:12px; color:var(--mut); margin-top:8px; }
+
+  /* tombol ✕ di kolom pencarian: hanya tampil bila kolom berisi teks (:placeholder-shown = kosong) */
+  .dot-buka { font-size:13px; line-height:1; flex:none; }
+  .cari-wrap { position:relative; display:block; }
+  .cari-wrap input { padding-right:42px; }
+  .cari-x { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:32px; height:32px; padding:0; border-radius:50%;
+            background:var(--grbg); color:#374151; display:inline-flex; align-items:center; justify-content:center; }
+  .cari-x:active { background:#E5E7EB; }
+  .cari-wrap input:placeholder-shown + .cari-x { display:none; }
 
   /* kartu QR */
   .kartu-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px,1fr)); gap:10px; }
@@ -351,7 +388,8 @@
         <button class="btn btn-w" id="btnBukaSesi" style="margin-top:8px"><span data-ic="plus"></span>Buka Sesi Hari Ini</button>
       </div>
       <label class="l" for="selSesi" id="lblSesi">Sesi pengajian</label>
-      <select id="selSesi"></select>
+      <select id="selSesi" class="hide" aria-hidden="true"></select>
+      <button type="button" class="sesi-pilih hide" id="btnPilihSesi"><span id="sesiPilihT">Pilih sesi</span><span data-ic="chevron" class="ic-s"></span></button>
       <div id="sesiPetugas" class="sesi-lbl hide"></div>
       <div id="ketBox" class="hide" style="margin-top:8px">
         <label class="l" for="ketSesi">Keterangan / info pengajian sesi ini</label>
@@ -497,6 +535,22 @@
     <div id="susList"></div>
   </section>
 
+  <!-- PILIH SESI (admin) -->
+  <div id="spPanel" class="ov hide" role="dialog" aria-modal="true" aria-label="Pilih sesi">
+    <div class="ov-box rw-box" id="spBox">
+      <div class="rw-top"><div class="rw-grip"></div>
+        <div class="rw-hd"><div class="info"><div class="nm">Pilih sesi</div><div class="sub" id="spInfo"></div></div>
+          <button class="rw-x" id="spX" aria-label="Tutup"><span data-ic="x"></span></button></div>
+        <input type="text" id="spQ" placeholder="Cari tanggal atau keterangan, mis. 26 Nov, Tex" autocomplete="off" style="margin-top:10px">
+      </div>
+      <div class="rw-body"><div id="spList"></div>
+        <button class="btn2 btn-w" id="spMuat" style="margin-top:6px"><span data-ic="chevron" class="ic-s"></span>Muat bulan sebelumnya</button>
+        <p class="muted center hide" id="spHabis" style="margin:10px 0 0">Semua sesi sudah ditampilkan.</p>
+      </div>
+    </div>
+  </div>
+  <div id="pesanKartu" class="hide" role="status" aria-live="polite"></div>
+
   <!-- RIWAYAT PER JAMAAH (dari Dashboard) -->
   <div id="rwPanel" class="ov hide" role="dialog" aria-modal="true">
     <div class="ov-box rw-box" id="rwBox"></div>
@@ -550,8 +604,8 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 25;    // versi tampilan; server (Code.gs) minimal harus versi ini
-var SYNC_MS = 5000;    // sinkron antar-HP tiap 5 detik (server cukup menjawab "sama" bila tidak ada perubahan)
+var VERSI_APP = 26;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
 var S = { token: null, telat: {}, info: {}, petugas: null, kelompok: '', today: '', sesiList: [], sesi: null, jamaah: [], lain: [], absen: {},
@@ -769,13 +823,97 @@ function logout() {
 /* ---------- header ---------- */
 function renderHeader() {
   renderKet();
-  if (!S.petugas || S.petugas.admin) return;   // admin memakai pilihan sesi
+  if (S.petugas && S.petugas.admin) { renderTombolSesi(); return; }   // admin memakai panel pilih sesi
+  if (!S.petugas) return;
   var s = S.sesi, st, cls;
   if (s && !S.siap) { st = 'memuat...'; cls = 'off'; }
   else if (!s) { $('sesiPetugas').textContent = 'Hari ini: belum ada sesi'; return; }
   else if (s.status === 'Ditutup') { st = 'ditutup'; cls = 'off'; }
-  else { st = 'terbuka'; cls = 'on'; }
+  else { st = '🟢 terbuka'; cls = 'on'; }
   $('sesiPetugas').innerHTML = esc(s.hari + ', ' + tglPendek(s.tanggal) + ketSesi(s)) + ' · <span class="' + cls + '">' + st + '</span>';
+}
+
+/* ---------- panel "Pilih sesi" (admin): dikelompokkan per bulan, cari, muat bulan sebelumnya ---------- */
+var BLN_PANJANG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+function chipStatus(st) { return st === 'Ditutup' ? '<span class="st-chip off">ditutup</span>' : '<span class="st-chip on">🟢 terbuka</span>'; }
+function renderTombolSesi() {
+  var s = S.sesi;
+  $('sesiPilihT').innerHTML = s ? esc(s.hari + ', ' + tglPendek(s.tanggal) + ' ' + s.tanggal.slice(0, 4) + ketSesi(s)) + ' ' + chipStatus(s.status)
+    : (S.sesiList.length ? 'Pilih sesi' : 'Belum ada sesi');
+}
+function bukaPanelSesi() {
+  if (!S.petugas || !S.petugas.admin) return;
+  S.spQ = ''; $('spQ').value = '';
+  renderPanelSesi(); show($('spPanel'), true); document.body.classList.add('noscroll');
+  var on = $('spList').querySelector('.sp-it.on'); $('spBox').scrollTop = 0;
+  if (on) on.scrollIntoView({ block: 'center' });
+  history.pushState({ v: 'sesi' }, '', '#sesi');
+}
+function tutupPanelSesi() { show($('spPanel'), false); document.body.classList.remove('noscroll'); }
+function renderPanelSesi() {
+  var q = (S.spQ || '').trim().toLowerCase(), curId = S.sesi && S.sesi.id;
+  var daftar = S.sesiList.filter(function (s) {
+    if (!q) return true;
+    var p = s.tanggal.split('-');
+    return (s.hari + ' ' + (+p[2]) + ' ' + BLN[+p[1] - 1] + ' ' + BLN_PANJANG[+p[1] - 1] + ' ' + p[0] + ' ' + (s.ket || '') + ' ' + s.tanggal).toLowerCase().indexOf(q) >= 0;
+  });
+  var html = '', bulan = '';
+  daftar.forEach(function (s) {
+    var b = s.tanggal.slice(0, 7), p = s.tanggal.split('-');
+    if (b !== bulan) { bulan = b; html += '<div class="sp-bln">' + BLN_PANJANG[+p[1] - 1] + ' ' + p[0] + '</div>'; }
+    html += '<button class="sp-it' + (s.id === curId ? ' on' : '') + '" data-id="' + esc(s.id) + '">' +
+      '<span class="tgl"><b>' + (+p[2]) + '</b><span>' + esc(String(s.hari || '').slice(0, 3)) + '</span></span>' +
+      '<span class="info"><span class="nm" style="display:block">' + esc(s.ket || 'Pengajian') + '</span>' +
+      '<span class="sub" style="display:block">' + esc(s.hari + ', ' + tglPendek(s.tanggal) + ' ' + p[0]) + (s.tutup ? ' · ditutup ' + esc(s.tutup) : '') + '</span></span>' +
+      chipStatus(s.status) + '</button>';
+  });
+  $('spList').innerHTML = html || '<div class="kosong">Tidak ada sesi yang cocok' + (S.sesiLebihLama ? ' — coba "Muat bulan sebelumnya".' : '.') + '</div>';
+  $('spInfo').textContent = S.sesiList.length + ' sesi dimuat' + (S.sesiLebihLama ? ' · masih ada sesi lebih lama' : '');
+  show($('spMuat'), !!S.sesiLebihLama); show($('spHabis'), !S.sesiLebihLama && S.sesiList.length > 20);
+}
+function muatSesiSebelumnya() {
+  var tertua = S.sesiList.reduce(function (m, s) { return !m || s.tanggal < m ? s.tanggal : m; }, '');
+  var b = $('spMuat'); b.disabled = true; b.lastChild.textContent = 'Memuat…';
+  call('sesiSebelum', S.token, tertua).then(function (r) {
+    var ada = {}; S.sesiList.forEach(function (s) { ada[s.id] = 1; });
+    (r.sesi || []).forEach(function (s) { if (!ada[s.id]) S.sesiList.push(s); });
+    S.sesiList.sort(function (a, c) { return c.tanggal.localeCompare(a.tanggal); });
+    S.sesiLebihLama = !r.habis;
+    renderPilihanSesi(); renderPanelSesi();
+    var judul = r.bulan ? $('spList').querySelectorAll('.sp-bln') : [];
+    if (judul.length) judul[judul.length - 1].scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }).catch(function (e) { toast(e.message, 'err', 4000); })
+    .then(function () { b.disabled = false; b.lastChild.textContent = 'Muat bulan sebelumnya'; });
+}
+function pilihSesiPanel(id) {
+  if (history.state && history.state.v === 'sesi') history.back(); else tutupPanelSesi();
+  if (S.sesi && S.sesi.id === id) return;
+  var sel = $('selSesi'); sel.value = id; sel.onchange.call(sel);
+}
+
+/* ---------- kartu pesan: beberapa jamaah sekaligus dicatat petugas lain ---------- */
+var pesanKartuT = null;
+function tampilPesanStatus(konf, sdh) {
+  var total = konf.length + sdh.length; if (!total) return;
+  if (total === 1) {   // satu jamaah: pesan singkat seperti biasa
+    toast(konf.length ? pesanSudahDicatat(konf[0]) + ' — perubahan Anda tidak disimpan.' : pesanSudahDicatat(sdh[0]) + '.', 'warn', 6000);
+    return;
+  }
+  var MAKS = 5, tampil = 0;
+  var baris = function (id) {
+    if (tampil >= MAKS) return ''; tampil++;
+    var j = cariId(S.jamaah, id), st = S.absen[id] || '', inf = S.info[id] || [];
+    return '<div class="pk-i">• <b>' + esc(j ? j.nama : id) + '</b> — ' + esc(st ? st.toLowerCase() : 'diperbarui') +
+      '<small>' + esc((inf[1] || 'petugas lain') + (inf[0] ? ' · ' + inf[0] : '')) + '</small></div>';
+  };
+  var html = '<div class="pk-hd">' + ikon('alert') + '<span>' + total + ' jamaah sudah dicatat petugas lain</span>' +
+    '<button id="pkX" aria-label="Tutup">' + ikon('x', 'ic-s') + '</button></div>';
+  if (konf.length) html += '<div class="pk-g">Tidak disimpan (status berbeda)</div>' + konf.map(baris).join('');
+  if (sdh.length && tampil < MAKS) html += '<div class="pk-g">Sudah dicatat (data pertama tetap)</div>' + sdh.map(baris).join('');
+  if (total > tampil) html += '<div class="pk-i" style="color:var(--mut)">dan ' + (total - tampil) + ' lainnya</div>';
+  html += '<div class="pk-ft">Layar Anda sudah diperbarui.</div>';
+  $('pesanKartu').innerHTML = html; show($('pesanKartu'), true);
+  clearTimeout(pesanKartuT); pesanKartuT = setTimeout(function () { show($('pesanKartu'), false); }, 8000);
 }
 
 /* ---------- sesi ---------- */
@@ -790,14 +928,15 @@ function loadInit(pilihId, teks) {
 function terapkanPaket(pk) {
   if (!pk || !pk.init) return;
   (function (r) {
-    S.today = r.today; S.sesiList = r.sesi; S.jadwal = r.jadwal || S.jadwal || null;
+    S.today = r.today; S.sesiList = r.sesi; S.jadwal = r.jadwal || S.jadwal || null; S.sesiLebihLama = !!r.lebihLama;
     if (!S.petugas.admin) {   // petugas: hanya sesi hari ini, tidak bisa memilih sesi lain
       S.sesiList = S.sesiList.filter(function (x) { return x.tanggal === S.today; });
       show($('sesiPetugas'), true);
     }
     var sel = $('selSesi');
     renderPilihanSesi();
-    show($('selSesi'), S.petugas.admin && S.sesiList.length > 0); show($('lblSesi'), S.petugas.admin && S.sesiList.length > 0);
+    show($('selSesi'), false);   // admin memilih sesi lewat panel (tombol), dropdown hanya penampung nilai
+    show($('btnPilihSesi'), S.petugas.admin && S.sesiList.length > 0); show($('lblSesi'), S.petugas.admin && S.sesiList.length > 0);
     var adaHariIni = S.sesiList.some(function (s) { return s.tanggal === S.today; });
     show($('bukaBox'), !adaHariIni && S.petugas.admin);            // buka sesi: hanya Admin
     show($('bannerBelumSesi'), !adaHariIni && !S.petugas.admin);
@@ -813,7 +952,7 @@ function terapkanPaket(pk) {
 function renderPilihanSesi() {
   var sel = $('selSesi'), cur = sel.value;
   sel.innerHTML = S.sesiList.map(function (s) {
-    return '<option value="' + esc(s.id) + '">' + esc(s.hari + ', ' + tglPendek(s.tanggal) + ' ' + s.tanggal.slice(0, 4) + ketSesi(s) + (s.status === 'Ditutup' ? ' · ditutup' : ' · terbuka')) + '</option>';
+    return '<option value="' + esc(s.id) + '">' + esc(s.hari + ', ' + tglPendek(s.tanggal) + ' ' + s.tanggal.slice(0, 4) + ketSesi(s) + (s.status === 'Ditutup' ? ' · ditutup' : ' · 🟢 terbuka')) + '</option>';
   }).join('') || '<option value="">Belum ada sesi</option>';
   if (cur) sel.value = cur;
   // pilihan keterangan: dari Pengaturan → Daftar Keterangan Sesi
@@ -971,7 +1110,9 @@ function renderTombolScan() {
   $('btnScan').disabled = !aktif; $('btnFoto').disabled = !aktif; $('btnFoto2').disabled = !aktif;
   var el = $('scanStatus');
   el.className = 'scan-status ' + (koreksi ? 'fix' : st);
-  el.innerHTML = ikon(koreksi ? 'pen' : (st === 'ok' ? 'check' : (st === 'wait' ? 'loader' : 'lock')), st === 'wait' ? 'spin' : '') + '<span>' + esc(info) + '</span>';
+  // sesi terbuka → 🟢 ; koreksi/menunggu/terkunci tetap memakai ikon
+  el.innerHTML = (st === 'ok' && !koreksi ? '<span class="dot-buka" aria-hidden="true">🟢</span>'
+    : ikon(koreksi ? 'pen' : (st === 'ok' ? 'check' : (st === 'wait' ? 'loader' : 'lock')), st === 'wait' ? 'spin' : '')) + '<span>' + esc(info) + '</span>';
 }
 
 /* ---------- sinkron antar-HP ---------- */
@@ -1194,9 +1335,7 @@ function flush() {
     else if ((r.konflik && r.konflik.length) || (r.sudah && r.sudah.length)) {
       // layar sudah diperbarui dari server (terapkanServer di atas) → tampilkan siapa & kapan mencatat
       var konf = r.konflik || [], sdh = r.sudah || [];
-      var teks = konf.map(function (id) { return pesanSudahDicatat(id) + ' — perubahan Anda tidak disimpan.'; })
-        .concat(sdh.map(function (id) { return pesanSudahDicatat(id) + '.'; }));
-      toast(teks.join(' '), 'warn', 6000);
+      tampilPesanStatus(konf, sdh);
       kilatBaris(konf.concat(sdh));
     }
     setSaveInfo('Tersimpan ' + jamSekarang());
@@ -1938,6 +2077,26 @@ $('btnLogout').onclick = function (e) { e.preventDefault(); logout(); };
 $('btnBukaSesi').onclick = bukaSesiHariIni;
 $('ketSesi').addEventListener('change', renderKet);
 $('btnSimpanKet').onclick = simpanKet;
+/* Tombol ✕ untuk mengosongkan semua kolom pencarian nama/ID/sesi */
+['q', 'dashQ', 'susQ', 'spQ', 'kartuQ'].forEach(function (id) {
+  var inp = $(id); if (!inp) return;
+  var w = document.createElement('span'); w.className = 'cari-wrap';
+  w.style.margin = inp.style.margin; w.style.marginTop = inp.style.marginTop; inp.style.margin = '0';
+  inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'cari-x'; b.setAttribute('aria-label', 'Hapus pencarian');
+  b.innerHTML = ikon('x', 'ic-s');
+  b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // kursor tetap di kolom
+  b.onclick = function () { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); };
+  w.appendChild(b);
+});
+$('btnPilihSesi').onclick = bukaPanelSesi;
+$('spList').onclick = function (e) { var b = e.target.closest('.sp-it'); if (b) pilihSesiPanel(b.getAttribute('data-id')); };
+$('spQ').addEventListener('input', function () { S.spQ = this.value; renderPanelSesi(); });
+$('spMuat').onclick = muatSesiSebelumnya;
+$('spPanel').onclick = function (e) {
+  if (e.target === this || e.target.closest('#spX')) { if (history.state && history.state.v === 'sesi') history.back(); else tutupPanelSesi(); }
+};
+document.addEventListener('click', function (e) { if (e.target.closest('#pkX')) { clearTimeout(pesanKartuT); show($('pesanKartu'), false); } });
 $('selSesi').onchange = function () {
   var id = this.value; stopLive();
   if (Object.keys(S.pending).length) { flush(); setTimeout(function () { loadSesi(id); }, 1200); } else loadSesi(id);
@@ -1997,7 +2156,8 @@ function tutupKartu() { show($('vKartu'), false); show($('vAbsen'), true); }
 $('btnKembali').onclick = function () { if (history.state && history.state.v === 'kartu') history.back(); else tutupKartu(); };
 // Tombol Back browser/HP: tutup Kartu QR atau layar scan — bukan keluar dari aplikasi
 window.addEventListener('popstate', function () {
-  if (!$('rwPanel').classList.contains('hide')) { tutupRiwayat(); return; }   // Back: tutup panel riwayat, tetap di Dashboard
+  if (!$('rwPanel').classList.contains('hide')) { tutupRiwayat(); return; }
+  if (!$('spPanel').classList.contains('hide')) { tutupPanelSesi(); return; }   // Back: tutup panel pilih sesi   // Back: tutup panel riwayat, tetap di Dashboard
   if (!$('vKartu').classList.contains('hide')) tutupKartu();
   if (!$('vDash').classList.contains('hide')) tutupDash();
   if (!$('vSusulan').classList.contains('hide')) tutupSusulan();

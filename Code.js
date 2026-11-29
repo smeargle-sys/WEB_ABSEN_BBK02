@@ -59,7 +59,7 @@ const AX = { KEY: 0, SESI: 1, TGL: 2, ID: 3, NAMA: 4, JK: 5, STATUS: 6, METODE: 
 
 // Naikkan angka ini setiap kali Code.gs diubah. Web app akan memperingatkan jika server masih versi lama
 // (artinya lupa: Deploy -> Kelola deployment -> Edit -> Versi baru).
-const VERSI_SERVER = 25;
+const VERSI_SERVER = 26;
 
 const SENSUS_ID_DEFAULT = '1jgTL5COMzaDnvnnOTL_0DhQOlycHFaSS7HavLhR7IW0'; // file "SENSUS BBK02 Dashboard"
 
@@ -855,10 +855,12 @@ function dataSesi_(p, sesiId) {
 }
 function infoAwal_(p) {
   const today = todayStr_();
-  let list = getSesiList_().filter(x => x.status !== SESI_ARSIP).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-  list = (p.admin && !p.kiosk) ? list.slice(0, 20) : list.filter(x => x.tanggal === today);   // petugas & kiosk: hanya sesi hari ini
+  const semua = getSesiList_().filter(x => x.status !== SESI_ARSIP).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  const adm = p.admin && !p.kiosk;
+  const list = adm ? semua.slice(0, 20) : semua.filter(x => x.tanggal === today);   // petugas & kiosk: hanya sesi hari ini
   const set = getSettings_();
-  return { petugas: p, today: today, sesi: list.map(sesiDto_), namaKelompok: set.namaKelompok, versiServer: VERSI_SERVER,
+  return { petugas: p, today: today, sesi: list.map(sesiDto_), lebihLama: adm && semua.length > list.length,   // admin: ada sesi lebih lama (muat per bulan)
+    namaKelompok: set.namaKelompok, versiServer: VERSI_SERVER,
     jadwal: { hari: set.hari, jamBuka: set.jamBuka, jamTutup: set.jamTutup, batasTepat: set.batasTepat, daftarKet: set.daftarKet } };
 }
 function paketAwal_(p, pilihId) {
@@ -960,6 +962,21 @@ const API = {
     return Object.assign({}, dto, { sesi: dto, paket: paketAwal_(p, s.id) });
   },
   dataSesi: function (token, sesiId) { return dataSesi_(auth_(token), sesiId); },
+  /**
+   * Admin · panel "Pilih sesi" → "Muat bulan sebelumnya": semua sesi pada bulan dari sesi terbaru yang LEBIH LAMA
+   * dari `tanggal` (sesi terlama yang sudah dimuat), hanya yang tanggalnya < `tanggal` (melengkapi bulan yang terpotong).
+   */
+  sesiSebelum: function (token, tanggal) {
+    const p = auth_(token);
+    if (!p.admin) throw new Error('Hanya admin yang bisa membuka sesi lama.');
+    tanggal = String(tanggal || '');
+    const lebihLama = getSesiList_().filter(x => x.status !== SESI_ARSIP && x.tanggal < tanggal)
+      .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+    if (!lebihLama.length) return { bulan: '', sesi: [], habis: true };
+    const bulan = lebihLama[0].tanggal.slice(0, 7);
+    const sesi = lebihLama.filter(x => x.tanggal.slice(0, 7) === bulan);
+    return { bulan: bulan, sesi: sesi.map(sesiDto_), habis: sesi.length === lebihLama.length };
+  },
   simpan: function (token, sesiId, changes) {
     const p = auth_(token);
     if (!Array.isArray(changes) || !changes.length) return { tersimpan: 0, ditolak: [] };
