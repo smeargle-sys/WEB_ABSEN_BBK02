@@ -9,7 +9,7 @@
 <!-- Scanner QR & pembuat QR (dimuat dari CDN; jika gagal, absensi manual tetap jalan) -->
 <!-- config.js hanya ada di GitHub Pages: berisi link web app (/exec). Di Apps Script file ini memang tidak ada. -->
 <script src="config.js" onerror="void 0"></script>
-<script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
   /* Palet: header merah, tombol navy, status hijau / kuning kunyit / abu-abu, error merah */
@@ -366,8 +366,9 @@
   <section id="vLoading" class="hide">
     <div class="card center" style="padding:28px 12px">
       <div class="ov-spin"></div>
-      <p style="margin:0"><b>Memuat absensi...</b></p>
-      <p class="muted" style="margin:4px 0 0">Menghubungkan ke server, biasanya 2–5 detik.</p>
+      <p style="margin:0"><b id="loadJudul">Memuat absensi...</b></p>
+      <p class="muted" id="loadInfo" style="margin:4px 0 0">Menghubungkan ke server, biasanya 2–5 detik.</p>
+      <button class="btn hide" id="btnCobaLagi" style="margin-top:12px">Coba lagi</button>
     </div>
   </section>
 
@@ -611,7 +612,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 28;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 29;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -679,20 +680,36 @@ function call(fn) {
     throw e;
   });
 }
+/* Batas waktu per permintaan: tanpa ini, satu permintaan yang "menggantung" (sinyal putus / server lambat)
+   membuat loading berputar terus dan sinkron berhenti selamanya. e.jaringan = true → masalah koneksi, bukan dari server. */
+var BATAS_MS = { sinkron: 12000, init: 15000 };
+function batasWaktu(fn) { return BATAS_MS[fn] || 40000; }
+function errJaringan(pesan) { var e = new Error(pesan); e.jaringan = true; return e; }
 function callRaw(fn) {
-  var args = Array.prototype.slice.call(arguments, 1);
+  var args = Array.prototype.slice.call(arguments, 1), ms = batasWaktu(fn);
   if (window.google && google.script && google.script.run) {
     return new Promise(function (res, rej) {
-      google.script.run.withSuccessHandler(res)
-        .withFailureHandler(function (e) { rej(new Error(e && e.message ? e.message : String(e))); })
+      var t = setTimeout(function () { rej(errJaringan('Koneksi lambat: server tidak merespons (' + Math.round(ms / 1000) + ' dtk).')); }, ms);
+      google.script.run.withSuccessHandler(function (v) { clearTimeout(t); res(v); })
+        .withFailureHandler(function (e) {
+          clearTimeout(t);
+          var m = e && e.message ? e.message : String(e);
+          rej(/network|connection|timed? ?out|failed to fetch|offline/i.test(m) ? errJaringan('Tidak ada koneksi ke server.') : new Error(m));
+        })
         .apiCall(fn, args);
     });
   }
   if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(API_URL))
     return Promise.reject(new Error('Link web app belum diatur. Periksa file config.js di GitHub (harus berisi link .../exec).'));
-  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
-    .then(function (r) { return r.json(); })
-    .then(function (j) { if (!j.ok) throw new Error(j.error); return j.data; });
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms);
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }),
+                          signal: ctrl ? ctrl.signal : undefined })
+    .then(function (r) { return r.json(); }, function (e) {
+      throw errJaringan(e && e.name === 'AbortError' ? 'Koneksi lambat: server tidak merespons (' + Math.round(ms / 1000) + ' dtk).' : 'Tidak ada koneksi ke server.');
+    })
+    .then(function (j) { clearTimeout(t); if (!j.ok) throw new Error(j.error); return j.data; },
+          function (e) { clearTimeout(t); throw e.jaringan ? e : errJaringan('Koneksi terputus saat menerima data.'); });
 }
 
 /* ---------- umpan balik ---------- */
@@ -751,14 +768,31 @@ function doLogin(pin) {
   }).then(function () { $('btnLogin').disabled = false; });
 }
 /** Lanjutkan login dari token tersimpan (refresh / buka ulang browser). */
-function lanjutkanSesi(token) {
+function lanjutkanSesi(token, ke) {
+  ke = ke || 0;
   S.token = token;
+  show($('btnCobaLagi'), false);
   callRaw('mulai', token).then(function (pk) {
     progres(false);
+    $('loadJudul').textContent = 'Memuat absensi...'; $('loadInfo').textContent = 'Menghubungkan ke server, biasanya 2–5 detik.';
     var r = pk.init;
     S.petugas = r.petugas; S.kelompok = r.namaKelompok; S.versiServer = r.versiServer || 0;
     afterLogin(pk);
   }).catch(function (e) {
+    if (e.jaringan) {
+      // masalah koneksi: JANGAN logout — coba lagi otomatis (jeda 2, 4, 6, 8 dtk), lalu tombol "Coba lagi"
+      if (ke < 4) {
+        progres('Koneksi lambat, mencoba lagi (' + (ke + 1) + '/4)...');
+        setTimeout(function () { lanjutkanSesi(token, ke + 1); }, 2000 * (ke + 1));
+        return;
+      }
+      progres(false);
+      show($('vLogin'), false); show($('vLoading'), true);
+      $('loadJudul').textContent = 'Belum bisa terhubung ke server';
+      $('loadInfo').textContent = e.message + ' Periksa sinyal/internet, lalu tap Coba lagi.';
+      show($('btnCobaLagi'), true);
+      return;
+    }
     progres(false);
     hapusLogin(); S.token = null;
     show($('vLoading'), false); show($('vLogin'), true);
@@ -2206,6 +2240,7 @@ window.addEventListener('popstate', function () {
   if (qrLive || $('scanArea').classList.contains('full')) { scanLewatHistory = false; stopLive(); renderList(); }
 });
 
+$('btnCobaLagi').onclick = function () { var t = ambilLogin(); if (!t) { location.reload(); return; } progres('Memuat absensi...'); lanjutkanSesi(t); };
 (function start() {
   if (location.hash || /[?&]v=/.test(location.search)) history.replaceState({ v: 'absen' }, '', location.pathname);
   var saved = ambilLogin();
