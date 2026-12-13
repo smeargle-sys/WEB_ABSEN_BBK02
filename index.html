@@ -117,6 +117,8 @@
   .rekap { margin-top:12px; padding-top:12px; border-top:1px solid var(--bd); }
   .rekap pre { white-space:pre-wrap; font-family:inherit; font-size:12px; line-height:1.45; background:#F9FAFB; border:1px solid var(--bd);
                border-radius:10px; padding:10px; max-height:260px; overflow:auto; margin:8px 0 0; }
+  .md-gm { border:1px solid var(--line, #E5E7EB); border-radius:12px; padding:10px 12px; }
+  .md-gm summary { cursor:pointer; font-weight:700; color:var(--navy); }
   .rekap summary { font-size:13px; color:var(--navy); margin-top:10px; cursor:pointer; font-weight:600; }
   .banner.okb { background:var(--okbg); border-color:var(--okbd); color:#14532D; align-items:center; }
   .banner.okb .btn { padding:8px 12px; font-size:13px; flex:none; }
@@ -620,6 +622,14 @@
         <input type="text" id="mdNama" maxlength="60" placeholder="Mis. Masjid Al-Ikhlas" autocomplete="off">
         <label class="l" for="mdTol" style="margin-top:14px;display:block">Toleransi GPS dari tepi area (meter)</label>
         <div class="md-tol"><input type="number" id="mdTol" min="0" max="500" step="5" inputmode="numeric"><span class="muted">Posisi HP yang terbaca sampai sejauh ini di luar garis tetap dianggap di dalam. GPS HP biasanya meleset 5–30 m. Disarankan <b>20 m</b>.</span></div>
+        <details class="md-gm" id="mdGm" style="margin-top:14px">
+          <summary class="l">Peta Google di HP jamaah (opsional)</summary>
+          <p class="muted" style="margin:6px 0 8px">Kosongkan API key untuk memakai OpenStreetMap (gratis). Jika diisi, HP jamaah memakai Google Maps; lewat batas harian atau gagal dimuat, otomatis kembali ke OpenStreetMap.</p>
+          <label class="l" for="mdGkey">Google Maps API Key</label>
+          <input type="text" id="mdGkey" placeholder="AIza..." autocomplete="off" autocapitalize="off" spellcheck="false">
+          <label class="l" for="mdGbatas" style="margin-top:10px;display:block">Batas peta Google dibuka per hari</label>
+          <div class="md-tol"><input type="number" id="mdGbatas" min="0" max="5000" step="50" inputmode="numeric"><span class="muted" id="mdGinfo">Pengaman biaya. Jatah gratis Google ±10.000/bulan; 300/hari = maks. 9.000/bulan.</span></div>
+        </details>
         <button class="btn btn-w" id="mdSimpan" style="margin-top:12px"><span data-ic="check" class="ic-s"></span>Simpan area</button>
       </div>
     </div>
@@ -695,7 +705,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 38;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 39;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -2255,6 +2265,8 @@ function bukaMandiri() {
   denganProgres('Memuat presensi mandiri...', function () { return call('mandiriAdmin', S.token); }).then(function (r) {
     MD.data = r; MD.titik = r.titik.map(function (t) { return t.slice(); }); MD.ubah = false;
     $('mdTol').value = r.toleransi; $('mdNama').value = r.namaLokasi || '';
+    $('mdGkey').value = r.gmapsKey || ''; $('mdGbatas').value = r.gmapsBatas; $('mdGm').open = !!r.gmapsKey;
+    $('mdGinfo').textContent = 'Pengaman biaya. Jatah gratis Google ±10.000/bulan; 300/hari = maks. 9.000/bulan.' + (r.gmapsKey ? ' Hari ini dibuka: ' + (r.gmapsHariIni || 0) + '×.' : '');
     show($('vAbsen'), false); show($('vMandiri'), true);
     history.pushState({ v: 'mandiri' }, '', '#mandiri'); window.scrollTo(0, 0);
     renderMandiri(); gantiTabMd(MD.tab);
@@ -2507,13 +2519,17 @@ $('mdPosisi').onclick = function () {
 };
 $('mdTol').addEventListener('input', function () { MD.ubah = true; ringkasArea(); });
 $('mdNama').addEventListener('input', function () { MD.ubah = true; });
+['mdGkey', 'mdGbatas'].forEach(function (id) { $(id).addEventListener('input', function () { MD.ubah = true; }); });
 $('mdSimpan').onclick = function () {
   var d = MD.data, tol = Number($('mdTol').value);
   if (MD.titik.length && MD.titik.length < 3) { toast('Area minimal 3 titik.', 'err'); return; }
   if (!isFinite(tol) || tol < 0 || tol > 500) { toast('Toleransi GPS 0–500 meter.', 'err'); return; }
+  var gkey = $('mdGkey').value.replace(/\s+/g, ''), gbatas = Number($('mdGbatas').value);
+  if (gkey && !/^[A-Za-z0-9_-]{30,60}$/.test(gkey)) { toast('Google Maps API Key tidak valid (biasanya diawali "AIza").', 'err', 4000); return; }
+  if (!isFinite(gbatas) || gbatas < 0 || gbatas > 5000) { toast('Batas peta Google per hari 0–5000.', 'err'); return; }
   var aktif = d.mandiri && MD.titik.length >= 3;
-  denganProgres('Menyimpan area...', function () { return call('simpanAreaPresensi', S.token, MD.titik, tol, aktif, $('mdNama').value); }).then(function (r) {
-    d.namaLokasi = r.namaLokasi; $('mdNama').value = r.namaLokasi || ''; d.titik = r.titik; d.toleransi = r.toleransi; d.mandiri = r.mandiri; d.luas = r.luas; MD.titik = r.titik.map(function (t) { return t.slice(); }); MD.ubah = false;
+  denganProgres('Menyimpan area...', function () { return call('simpanAreaPresensi', S.token, MD.titik, tol, aktif, $('mdNama').value, gkey, gbatas); }).then(function (r) {
+    d.namaLokasi = r.namaLokasi; d.gmapsKey = r.gmapsKey; d.gmapsBatas = r.gmapsBatas; $('mdGkey').value = r.gmapsKey || ''; $('mdGbatas').value = r.gmapsBatas; $('mdNama').value = r.namaLokasi || ''; d.titik = r.titik; d.toleransi = r.toleransi; d.mandiri = r.mandiri; d.luas = r.luas; MD.titik = r.titik.map(function (t) { return t.slice(); }); MD.ubah = false;
     renderMandiri(); gambarArea();
     toast(r.titik.length ? 'Area tersimpan' + (r.mandiri ? '' : ' — aktifkan presensi mandiri di atas') : 'Area dihapus', 'ok', 3500);
   }).catch(function (e) { toast(e.message, 'err', 4500); });

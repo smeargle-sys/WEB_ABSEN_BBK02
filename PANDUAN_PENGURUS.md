@@ -1,6 +1,6 @@
 # Panduan Pengurus — Absensi Pengajian BBK02
 
-Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **38**.
+Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **39**.
 
 > **Lebih suka melihat tampilan langsung?** Buka **tutorial interaktif** bergambar (langkah demi langkah, tombol ditandai):
 > https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html
@@ -154,7 +154,9 @@ Jamaah yang punya akun bisa absen sendiri dari HP-nya: **tap HADIR sekali** saat
 
 **Menyiapkan (admin) — Menu Admin → Presensi Mandiri (HP jamaah)**
 1. Tab **Area presensi**: tap peta untuk menaruh titik sudut area secara berurutan mengelilingi masjid (halaman & parkir). Bisa juga berjalan ke tiap sudut lalu tap **Posisi saya**. Titik bisa digeser; tap titik untuk menghapusnya. Tombol **Satelit** membantu melihat batas lahan.
-2. Isi **nama masjid** (tampil sebagai pin di peta HP jamaah) dan **Toleransi GPS** (bawaan **20 m**), lalu **Simpan area**.
+2. Isi **nama masjid** (tampil sebagai pin di peta HP jamaah) dan **Toleransi GPS** (bawaan **20 m**). *Opsional:* buka **Peta Google di HP jamaah** untuk mengisi **Google Maps API Key** dan **batas per hari** (bawaan 300). Kosong = peta OpenStreetMap. Lalu **Simpan area**.
+
+**Peta Google (opsional)** — Peta di HP jamaah memakai OpenStreetMap (gratis). Bila API key Google Maps diisi, HP jamaah memakai Google Maps (nama jalan & tempat lebih lengkap). Setiap kali peta Google dibuka dihitung di server; setelah mencapai **Batas Peta Google per Hari**, atau bila key ditolak/gagal dimuat, peta otomatis kembali ke OpenStreetMap — presensi tetap berjalan. Jatah gratis Google ±10.000 peta/bulan; batas 300/hari menjaga pemakaian tetap di bawahnya. Key dibuat di Google Cloud Console (Maps JavaScript API) dan **wajib dibatasi** ke situs `https://smeargle-sys.github.io/*` serta hanya Maps JavaScript API.
 3. Centang **Aktifkan presensi mandiri**.
 4. Tab **Akun jamaah**: tap nama jamaah → periksa username (boleh diubah) → **Buat akun & PIN**. PIN awal **hanya tampil sekali** → tap **Kirim ke WhatsApp jamaah**.
 5. Bagikan link halaman jamaah (tombol **Salin link** / **Kirim ke grup**).

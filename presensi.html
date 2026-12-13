@@ -208,6 +208,11 @@
   .ov { position:fixed; inset:0; background:rgba(17,24,39,.45); display:flex; align-items:center; justify-content:center; z-index:9000; padding:20px; }
   .ov-box { background:#fff; border-radius:16px; padding:20px; width:100%; max-width:300px; text-align:center; }
   .spin { width:34px; height:34px; border:4px solid var(--navyl); border-top-color:var(--navy); border-radius:50%; animation:putar .9s linear infinite; margin:0 auto 10px; }
+  .gm-ov { position:absolute; }
+  .gm-ov.mq { left:0; top:0; transform:translate(-17px,-44px); }
+  .gm-ov .mq-nama { position:absolute; left:36px; top:18px; transform:translateY(-50%); background:#fff; border-radius:8px; padding:3px 9px; font-size:12px; font-weight:800; color:var(--red2); box-shadow:0 2px 8px rgba(0,0,0,.25); white-space:nowrap; font-family:inherit; }
+  .gm-ov.me { width:14px; height:14px; border-radius:50%; background:#2563EB; border:2.5px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.35); transform:translate(-50%,-50%); }
+  .peta-btn.gm { margin:0 10px 10px 0; }
   .leaflet-container { font:inherit; }
   .leaflet-control-attribution { font-size:9px !important; }
 </style>
@@ -360,7 +365,7 @@
  * Lokasi HP dicek di SERVER terhadap area poligon; pengecekan di HP hanya untuk tampilan.
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 38;
+var VERSI_APP = 39;
 var K_TOKEN = 'presensi_token', K_HP = 'presensi_hp', K_USER = 'presensi_user';
 var ST = { token: null, info: null, akun: null, rekap: null, bulan: '', view: 'home', pos: null, posErr: null, watch: null, hadirBusy: false, alasan: '', infoT: null };
 
@@ -631,8 +636,91 @@ function renderLokasi() {
     : n.kode === 'err' ? 'Lokasi diperlukan untuk tombol Hadir' : 'Mencari lokasi...';
 }
 
-/* ---------- peta (Leaflet + OpenStreetMap) ---------- */
-var PETA = { map: null, poly: null, me: null, acc: null, mq: null, kunci: '', lebar: 0, tinggi: 0, tungguL: 0, manual: false, fitting: false };
+/* ---------- peta: OpenStreetMap (Leaflet) atau Google Maps (bila admin mengisi API key) ---------- */
+var PETA = { map: null, poly: null, me: null, acc: null, mq: null, kunci: '', lebar: 0, tinggi: 0, tungguL: 0, manual: false, fitting: false,
+             mesin: '', fitAt: 0 };   // mesin: '' = belum dipilih, 'tunggu' = memuat Google, 'google', 'osm'
+/** Muat Google Maps sekali per buka halaman. Key diminta ke server tiap kali (dihitung untuk batas harian).
+    Gagal apa pun (batas habis, key salah, koneksi) -> OSM. */
+function gmMuat() {
+  return call('jPeta', [ST.token], { ms: 15000, ulang: 0 }).then(function (r) {
+    if (!r || !r.key) throw new Error('tanpa key');
+    return new Promise(function (ok, gagal) {
+      var batas = setTimeout(function () { gagal(new Error('timeout')); }, 12000);
+      window.__gmSiap = function () {
+        google.maps.importLibrary('maps').then(function () { clearTimeout(batas); ok(); }, function (e) { clearTimeout(batas); gagal(e); });
+      };
+      window.gm_authFailure = function () { clearTimeout(batas); gagal(new Error('auth')); petaKeOsm(); };   // key ditolak (bisa terjadi setelah peta tampil)
+      var sc = document.createElement('script');
+      sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(r.key) + '&callback=__gmSiap&loading=async&language=id&region=ID&v=weekly';
+      sc.async = true; sc.onerror = function () { clearTimeout(batas); gagal(new Error('script')); };
+      document.head.appendChild(sc);
+    });
+  });
+}
+/** Ganti ke OSM (Google gagal di tengah jalan): bersihkan peta Google lalu gambar ulang dengan Leaflet. */
+function petaKeOsm() {
+  if (PETA.mesin === 'osm') return;
+  var el = $('peta');
+  PETA.mesin = 'osm'; PETA.map = PETA.poly = PETA.me = PETA.acc = PETA.mq = PETA.btnFokus = null; PETA.kunci = ''; PETA.manual = false;
+  el.innerHTML = ''; el.className = ''; el.removeAttribute('style');
+  petaArea();
+}
+function petaManual() {
+  if (PETA.fitting || Date.now() - PETA.fitAt < 700) return;
+  PETA.manual = true; if (PETA.btnFokus) PETA.btnFokus.classList.remove('aktif');
+}
+function petaTombolFokus(kelas) {
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'peta-btn aktif' + (kelas ? ' ' + kelas : '');
+  b.title = 'Fokus ke masjid & posisi saya'; b.setAttribute('aria-label', b.title);
+  b.innerHTML = '<svg class="ic"><use href="#i-locate"/></svg>'; PETA.btnFokus = b;
+  b.addEventListener('click', function (e) { e.stopPropagation(); PETA.manual = false; b.classList.add('aktif'); petaFit(true); });
+  return b;
+}
+/** Elemen HTML bebas di atas peta Google (pin masjid + nama, titik posisi). Kelas dibuat setelah Google termuat. */
+var GmHtml = null;
+function gmKelas() {
+  if (GmHtml) return;
+  GmHtml = function (pos, cls, html) { this.pos = pos; this.div = document.createElement('div'); this.div.className = 'gm-ov ' + cls; this.div.innerHTML = html || ''; };
+  GmHtml.prototype = new google.maps.OverlayView();
+  GmHtml.prototype.onAdd = function () { this.getPanes().floatPane.appendChild(this.div); };
+  GmHtml.prototype.draw = function () {
+    var pr = this.getProjection(); if (!pr) return;
+    var p = pr.fromLatLngToDivPixel(this.pos); if (!p) return;
+    this.div.style.left = p.x + 'px'; this.div.style.top = p.y + 'px';
+  };
+  GmHtml.prototype.onRemove = function () { if (this.div.parentNode) this.div.parentNode.removeChild(this.div); };
+  GmHtml.prototype.pindah = function (pos) { this.pos = pos; this.draw(); };
+}
+function petaAreaG(r, titik, el) {
+  var G = google.maps; gmKelas();
+  if (!PETA.map) {
+    el.className = ''; el.textContent = '';
+    PETA.map = new G.Map(el, { center: { lat: titik[0][0], lng: titik[0][1] }, zoom: 17, minZoom: 12, maxZoom: 20,
+      disableDefaultUI: true, zoomControl: true, zoomControlOptions: { position: G.ControlPosition.LEFT_TOP },
+      clickableIcons: false, gestureHandling: 'greedy', keyboardShortcuts: false });
+    PETA.map.controls[G.ControlPosition.RIGHT_BOTTOM].push(petaTombolFokus('gm'));
+    PETA.map.addListener('dragstart', petaManual);
+    PETA.map.addListener('zoom_changed', petaManual);
+  }
+  var kunci = JSON.stringify(titik);
+  if (kunci !== PETA.kunci) {
+    PETA.kunci = kunci;
+    if (PETA.poly) PETA.poly.setMap(null);
+    PETA.poly = new G.Polygon({ paths: titik.map(function (t) { return { lat: t[0], lng: t[1] }; }), strokeColor: '#ED0226', strokeWeight: 2.5,
+      fillColor: '#ED0226', fillOpacity: 0.12, clickable: false, map: PETA.map });
+    if (PETA.mq) { PETA.mq.setMap(null); PETA.mq = null; }
+  }
+  var nama = (r.area && r.area.nama) || 'Area masjid';
+  if (!PETA.mq) {
+    var utara = -90, bar = 180, tim = -180;   // pin di tepi atas area, seperti versi OSM
+    titik.forEach(function (t) { utara = Math.max(utara, t[0]); bar = Math.min(bar, t[1]); tim = Math.max(tim, t[1]); });
+    PETA.mq = new GmHtml(new G.LatLng(utara, (bar + tim) / 2), 'mq', '<div class="mq-pin"><svg class="ic"><use href="#i-mosque"/></svg></div><span class="mq-nama"></span>');
+    PETA.mq.setMap(PETA.map); PETA.mqNama = '';
+  }
+  if (PETA.mqNama !== nama) { PETA.mqNama = nama; PETA.mq.div.querySelector('.mq-nama').textContent = nama; }
+  petaPosisi(true);
+  petaFit();
+}
 /* Peta HANYA dibuat saat kotaknya sudah tampil & berukuran (peta yang dibuat di halaman tersembunyi salah menghitung zoom/posisi).
    Setiap ukuran kotak berubah (halaman tampil, HP diputar, keyboard), peta diukur ulang & difokuskan lagi ke area masjid. */
 function petaArea() {
@@ -640,6 +728,17 @@ function petaArea() {
   var titik = (r.area && r.area.titik) || [];
   var el = $('peta');
   if (titik.length < 3 || !el.offsetWidth || !el.offsetHeight) return;   // belum tampil: dipanggil lagi oleh pemantau ukuran
+  if (!PETA.mesin) {
+    if (r.area.google && window.Promise) {
+      PETA.mesin = 'tunggu';
+      gmMuat().then(function () { if (PETA.mesin === 'tunggu') { PETA.mesin = 'google'; petaArea(); } },
+                    function () { if (PETA.mesin === 'tunggu') { PETA.mesin = ''; petaKeOsm(); } });
+      return;
+    }
+    PETA.mesin = 'osm';
+  }
+  if (PETA.mesin === 'tunggu') return;
+  if (PETA.mesin === 'google') { petaAreaG(r, titik, el); return; }
   if (!window.L) {   // Leaflet belum selesai dimuat dari CDN: cek lagi tiap 0,3 dtk, maksimal ±10 dtk
     if (!PETA.tungguL) {
       var n = 0;
@@ -692,6 +791,7 @@ function petaArea() {
     Zoom dekat (maks 19) agar area masjid terlihat besar. Tidak dijalankan bila jamaah sedang menggeser peta. */
 function petaFit(paksa) {
   if (!PETA.map || !PETA.poly || (PETA.manual && !paksa)) return;
+  if (PETA.mesin === 'google') { petaFitG(); return; }
   var b = L.latLngBounds(PETA.poly.getLatLngs()[0]);
   if (ST.pos) {
     var g = jarakKeArea(ST.pos.lat, ST.pos.lng, ST.info.area.titik);
@@ -701,9 +801,29 @@ function petaFit(paksa) {
   var tp = Math.round(Math.min(56, PETA.map.getSize().y * 0.3));   // ruang atas untuk pin, proporsional dengan tinggi peta
   try { PETA.map.fitBounds(b, { paddingTopLeft: [24, tp], paddingBottomRight: [24, 8], maxZoom: 19, animate: false }); } finally { PETA.fitting = false; }
 }
+function petaFitG() {
+  var G = google.maps, b = new G.LatLngBounds();
+  ST.info.area.titik.forEach(function (t) { b.extend({ lat: t[0], lng: t[1] }); });
+  if (ST.pos && jarakKeArea(ST.pos.lat, ST.pos.lng, ST.info.area.titik).jarak <= 300) b.extend({ lat: ST.pos.lat, lng: ST.pos.lng });
+  var m = PETA.map, tp = Math.round(Math.min(56, $('peta').offsetHeight * 0.3));
+  PETA.fitting = true; PETA.fitAt = Date.now();
+  try { m.fitBounds(b, { top: tp, left: 24, right: 24, bottom: 8 }); if (m.getZoom() > 19) m.setZoom(19); } finally { PETA.fitting = false; }
+  G.event.addListenerOnce(m, 'idle', function () {   // fitBounds bisa tertunda sampai peta siap: batasi zoom maks 19 seperti versi OSM
+    if (m.getZoom() > 19) { PETA.fitAt = Date.now(); PETA.fitting = true; try { m.setZoom(19); } finally { PETA.fitting = false; } }
+  });
+}
 function petaPosisi(tanpaFit) {
   if (!PETA.map || !ST.pos) return;
   var ll = [ST.pos.lat, ST.pos.lng], rad = Math.min(ST.pos.acc, 2000);
+  if (PETA.mesin === 'google') {
+    var G = google.maps, g = new G.LatLng(ll[0], ll[1]);
+    if (!PETA.me) {
+      PETA.acc = new G.Circle({ center: g, radius: rad, strokeColor: '#2563EB', strokeWeight: 1, fillColor: '#2563EB', fillOpacity: 0.14, clickable: false, map: PETA.map });
+      PETA.me = new GmHtml(g, 'me'); PETA.me.setMap(PETA.map);
+    } else { PETA.me.pindah(g); PETA.acc.setCenter(g); PETA.acc.setRadius(rad); }
+    if (!tanpaFit) petaFit();
+    return;
+  }
   if (!PETA.me) {
     PETA.acc = L.circle(ll, { radius: rad, color: '#2563EB', weight: 1, fillColor: '#2563EB', fillOpacity: 0.14, interactive: false }).addTo(PETA.map);
     PETA.me = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2.5, fillColor: '#2563EB', fillOpacity: 1, interactive: false }).addTo(PETA.map);
@@ -714,6 +834,7 @@ function petaUkur() {
   var el = $('peta');
   if (!el.offsetWidth || !el.offsetHeight) return;
   if (!PETA.map) { petaArea(); return; }
+  if (PETA.mesin === 'google') { petaFit(); return; }   // Google menyesuaikan ukuran sendiri
   if (el.offsetWidth !== PETA.lebar || el.offsetHeight !== PETA.tinggi) {
     PETA.lebar = el.offsetWidth; PETA.tinggi = el.offsetHeight;
     PETA.map.invalidateSize({ pan: false });

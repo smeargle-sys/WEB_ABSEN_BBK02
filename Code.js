@@ -61,7 +61,7 @@ const AX = { KEY: 0, SESI: 1, TGL: 2, ID: 3, NAMA: 4, JK: 5, STATUS: 6, METODE: 
 
 // Naikkan angka ini setiap kali Code.gs diubah. Web app akan memperingatkan jika server masih versi lama
 // (artinya lupa: Deploy -> Kelola deployment -> Edit -> Versi baru).
-const VERSI_SERVER = 38;
+const VERSI_SERVER = 39;
 
 const SENSUS_ID_DEFAULT = '1jgTL5COMzaDnvnnOTL_0DhQOlycHFaSS7HavLhR7IW0'; // file "SENSUS BBK02 Dashboard"
 
@@ -82,6 +82,8 @@ const DEFAULT_SET = [
   ['Presensi Mandiri', 'TIDAK', 'YA = jamaah bisa absen sendiri dari HP (halaman presensi.html) bila berada di dalam Area Presensi. Diatur dari aplikasi admin → Presensi Mandiri'],
   ['Area Presensi', '', 'Titik-titik sudut area presensi (lintang,bujur; dipisah titik koma). Diatur dari aplikasi admin → Presensi Mandiri → Atur area — jangan diubah manual'],
   ['Nama Lokasi Presensi', '', 'Nama masjid/tempat yang tampil sebagai penanda di peta HP jamaah. Diatur dari aplikasi admin → Presensi Mandiri → Area presensi'],
+  ['Google Maps API Key', '', 'Opsional. Jika diisi, peta di HP jamaah memakai Google Maps (kosong = OpenStreetMap). Diatur dari aplikasi admin → Presensi Mandiri → Area presensi'],
+  ['Batas Peta Google per Hari', 300, 'Maksimal peta Google dibuka per hari (pengaman biaya; jatah gratis Google ±10.000/bulan). Lewat batas, peta otomatis memakai OpenStreetMap'],
   ['Toleransi GPS (m)', 20, 'Posisi HP yang terbaca sampai sejauh ini DI LUAR garis area tetap dianggap di dalam (GPS HP biasanya meleset 5–30 m, terutama di dalam gedung)'],
   ['Batas Akurasi GPS (m)', 100, 'Jika GPS HP melaporkan akurasi lebih buruk dari angka ini, jamaah diminta mencoba lagi (bukan langsung ditolak)'],
   ['Daftar Keterangan Sesi', 'Pengajian rutin, Pengajian Lansia, Pengajian Remaja, ASAD', 'Pilihan keterangan sesi, pisahkan dengan koma. Pilihan PERTAMA dipakai untuk sesi yang dibuka otomatis. Muncul sebagai dropdown di aplikasi & tab Sesi'],
@@ -241,10 +243,20 @@ function bacaSettings_() {
     mandiri: isYa_(map['Presensi Mandiri']),
     area: parseArea_(map['Area Presensi']),
     namaLokasi: String(map['Nama Lokasi Presensi'] || '').trim().slice(0, 60),
+    gmapsKey: String(map['Google Maps API Key'] || '').trim(),
+    gmapsBatas: Math.max(0, Math.min(5000, Math.round(num(map['Batas Peta Google per Hari'], 300)))),
     toleransi: Math.max(0, Math.min(500, num(map['Toleransi GPS (m)'], 20))),
     batasAkurasi: Math.max(10, Math.min(5000, num(map['Batas Akurasi GPS (m)'], 100))),
     seringTelat: (function () { let v = num(map['Batas Sering Terlambat (%)'], 50); if (v > 0 && v <= 1) v *= 100; return v; })(),
   };
+}
+
+/** Penghitung peta Google hari ini: { t: 'yyyy-MM-dd', n }. Ganti hari -> mulai dari 0. */
+function petaGoogleHariIni_() {
+  const tgl = sekarang_().tanggal;
+  let h = null;
+  try { h = JSON.parse(PropertiesService.getScriptProperties().getProperty('PETA_GOOGLE') || 'null'); } catch (e) { h = null; }
+  return h && h.t === tgl ? { t: tgl, n: Number(h.n) || 0 } : { t: tgl, n: 0 };
 }
 
 function idDariLink_(v) {
@@ -1506,10 +1518,11 @@ Object.assign(API, {
         return { id: j.id, nama: j.nama, lengkap: j.lengkap, jk: j.jk,
           akun: a ? { username: a.user, aktif: a.aktif, ganti: a.ganti, hp: !!a.hp, login: a.login } : null };
       });
-    return { mandiri: set.mandiri, titik: set.area, namaLokasi: set.namaLokasi, toleransi: set.toleransi, batasAkurasi: set.batasAkurasi, luas: luasArea_(set.area),
+    return { mandiri: set.mandiri, titik: set.area, namaLokasi: set.namaLokasi, gmapsKey: set.gmapsKey, gmapsBatas: set.gmapsBatas,
+      gmapsHariIni: petaGoogleHariIni_().n, toleransi: set.toleransi, batasAkurasi: set.batasAkurasi, luas: luasArea_(set.area),
       daftar: daftar, kelompok: set.namaKelompok };
   },
-  simpanAreaPresensi: function (token, titik, toleransi, mandiri, namaLokasi) {
+  simpanAreaPresensi: function (token, titik, toleransi, mandiri, namaLokasi, gmapsKey, gmapsBatas) {
     const p = adminSaja_(token);
     const t = (Array.isArray(titik) ? titik : []).map(x => [Number(x && x[0]), Number(x && x[1])])
       .filter(x => isFinite(x[0]) && isFinite(x[1]) && Math.abs(x[0]) <= 90 && Math.abs(x[1]) <= 180);
@@ -1519,17 +1532,24 @@ Object.assign(API, {
     if (!isFinite(tol) || tol < 0 || tol > 500) throw new Error('Toleransi GPS harus 0–500 meter.');
     if (mandiri && !t.length) throw new Error('Gambar area presensi dulu sebelum mengaktifkan presensi mandiri.');
     const nama = namaLokasi == null ? null : String(namaLokasi).replace(/\s+/g, ' ').trim().slice(0, 60);   // null = tidak diubah
+    const gkey = gmapsKey == null ? null : String(gmapsKey).replace(/\s+/g, '');   // null = tidak diubah
+    if (gkey && !/^[A-Za-z0-9_-]{30,60}$/.test(gkey)) throw new Error('Google Maps API Key tidak valid (biasanya diawali "AIza", ±39 karakter).');
+    const gbatas = gmapsBatas == null ? null : Math.round(Number(gmapsBatas));
+    if (gbatas !== null && (!isFinite(gbatas) || gbatas < 0 || gbatas > 5000)) throw new Error('Batas peta Google per hari harus 0–5000.');
     const luas = luasArea_(t);
     if (t.length && luas > 200000) throw new Error('Area terlalu luas (' + luas.toLocaleString('id-ID') + ' m²). Periksa titik-titiknya.');
     withLock_(() => {
       setPengaturan_('Area Presensi', teksArea_(t), DEFAULT_SET.find(r => r[0] === 'Area Presensi')[2], true);
       setPengaturan_('Toleransi GPS (m)', tol, DEFAULT_SET.find(r => r[0] === 'Toleransi GPS (m)')[2]);
       if (nama !== null) setPengaturan_('Nama Lokasi Presensi', nama, DEFAULT_SET.find(r => r[0] === 'Nama Lokasi Presensi')[2], true);
+      if (gkey !== null) setPengaturan_('Google Maps API Key', gkey, DEFAULT_SET.find(r => r[0] === 'Google Maps API Key')[2], true);
+      if (gbatas !== null) setPengaturan_('Batas Peta Google per Hari', gbatas, DEFAULT_SET.find(r => r[0] === 'Batas Peta Google per Hari')[2]);
       setPengaturan_('Presensi Mandiri', mandiri ? 'YA' : 'TIDAK', DEFAULT_SET.find(r => r[0] === 'Presensi Mandiri')[2]);
       if (!adaPengaturan_('Batas Akurasi GPS (m)')) setPengaturan_('Batas Akurasi GPS (m)', 100, DEFAULT_SET.find(r => r[0] === 'Batas Akurasi GPS (m)')[2]);
     });
     log_('Atur area presensi', p.nama + ': ' + t.length + ' titik · ±' + luas + ' m² · toleransi ' + tol + ' m · mandiri ' + (mandiri ? 'AKTIF' : 'nonaktif'));
-    return { titik: t, toleransi: tol, mandiri: !!mandiri, luas: luas, namaLokasi: nama !== null ? nama : getSettings_().namaLokasi };
+    const set2 = getSettings_();
+    return { titik: t, toleransi: tol, mandiri: !!mandiri, luas: luas, namaLokasi: set2.namaLokasi, gmapsKey: set2.gmapsKey, gmapsBatas: set2.gmapsBatas };
   },
   buatAkunJamaah: function (token, jamaahId, username) {
     const p = adminSaja_(token);
@@ -1634,9 +1654,25 @@ Object.assign(API, {
       sesi: s ? { id: s.id, tanggal: s.tanggal, hari: s.hari || hariDari_(s.tanggal), ket: s.ket, status: s.status, tutup: s.tutup || '' } : null,
       saya: saya,
       jadwal: { jamBuka: set.jamBuka, jamTutup: set.jamTutup, batasTepat: set.batasTepat, berikut: s ? null : sesiBerikut_(set) },
-      area: { titik: set.area, nama: set.namaLokasi, toleransi: set.toleransi, batasAkurasi: set.batasAkurasi },
+      area: { titik: set.area, nama: set.namaLokasi, toleransi: set.toleransi, batasAkurasi: set.batasAkurasi,
+        google: !!set.gmapsKey && petaGoogleHariIni_().n < set.gmapsBatas },
       hadirBoleh: buka && set.mandiri && set.area.length >= 3, izinBoleh: izinBoleh && set.mandiri,
     };
+  },
+  /** Key Google Maps untuk SATU kali membuka peta di HP jamaah. Setiap permintaan dihitung; lewat batas harian -> null (HP memakai OSM). */
+  jPeta: function (token) {
+    authJ_(token, true);
+    const set = getSettings_();
+    if (!set.gmapsKey) return { key: null };
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(3000)) return { key: null };
+    try {
+      const h = petaGoogleHariIni_();
+      if (h.n >= set.gmapsBatas) return { key: null };
+      h.n++;
+      PropertiesService.getScriptProperties().setProperty('PETA_GOOGLE', JSON.stringify(h));
+      return { key: set.gmapsKey };
+    } finally { lock.releaseLock(); }
   },
   /** Tap HADIR: posisi HP dicek di server terhadap Area Presensi. */
   jHadir: function (token, lat, lng, akurasi) {
