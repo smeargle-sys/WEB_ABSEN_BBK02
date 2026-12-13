@@ -50,7 +50,7 @@ Jika perlu ubah jam tutup, edit di Tab Pengaturan → Jam Tutup Sesi.
 
 ## 📚 Guides
 
-- **Tutorial interaktif (petugas, kiosk, admin):** https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html
+- **Tutorial interaktif (petugas, kiosk, admin, jamaah):** https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html
 - **PANDUAN_PENGURUS.md** - Panduan lengkap untuk pengurus (petugas & admin)
 - **KIOSK_ACCESS.md** - Setup & usage guide
 - **KIOSK_SPEC.md** - Technical spec

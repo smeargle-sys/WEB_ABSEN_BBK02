@@ -93,27 +93,28 @@
       <button data-peran="petugas" class="on" role="tab">Petugas</button>
       <button data-peran="kiosk" role="tab">Kiosk</button>
       <button data-peran="admin" role="tab">Admin</button>
+      <button data-peran="jamaah" role="tab">Jamaah</button>
     </div>
   </div>
 </header>
 
 <div class="wrap">
   <aside class="side card" id="side">
-    <input type="search" id="cari" placeholder="Cari topik, mis. susulan, izin, rekap" autocomplete="off">
+    <input type="search" id="cari" placeholder="Cari topik, mis. susulan, izin, PIN, lokasi" autocomplete="off">
     <ul class="topik" id="daftar"></ul>
     <button class="btn-daftar" id="btnDaftar">Tampilkan semua topik</button>
   </aside>
   <main class="card" id="isi" aria-live="polite"></main>
 </div>
 <div class="kaki">
-  Aplikasi: <a href="./">Petugas &amp; Admin</a> · <a href="kiosk.html">Kiosk</a> ·
+  Aplikasi: <a href="./">Petugas &amp; Admin</a> · <a href="kiosk.html">Kiosk</a> · <a href="presensi.html">Presensi Mandiri (HP jamaah)</a> ·
   <a href="https://github.com/smeargle-sys/WEB_ABSEN_BBK02/blob/main/PANDUAN_PENGURUS.md">Panduan lengkap</a>
   <br>Tampilan pada tutorial memakai data contoh (nama fiktif).
 </div>
 
 <script>
 /* Posisi tombol pada setiap tangkapan layar (persentase), dihasilkan otomatis dari aplikasi asli. */
-var LAYAR = {"p-login":{"w":390,"h":844,"rects":{"user":{"x":7.95,"y":28.26,"w":84.1,"h":4.74},"pin":{"x":7.95,"y":36.44,"w":84.1,"h":4.74},"masuk":{"x":7.95,"y":42.6,"w":84.1,"h":4.98}}},"p-beranda":{"w":390,"h":844,"rects":{"sesi":{"x":6.41,"y":11.26,"w":87.18,"h":2.84},"stat":{"x":6.41,"y":21.21,"w":87.18,"h":7.11},"scan":{"x":6.41,"y":37.2,"w":47.31,"h":5.21},"foto":{"x":55.77,"y":37.2,"w":37.82,"h":5.21},"keluar":{"x":76.78,"y":4.15,"w":19.63,"h":2.73}}},"p-scan":{"w":390,"h":844,"rects":{"kamera":{"x":3.08,"y":6.99,"w":93.85,"h":43.36},"hasil":{"x":3.08,"y":54.5,"w":93.85,"h":12.32},"batal":{"x":73.63,"y":58.65,"w":19.71,"h":4.03},"tutup":{"x":73.95,"y":1.24,"w":22.97,"h":4.27}}},"p-daftar":{"w":390,"h":844,"rects":{"cari":{"x":6.41,"y":23.46,"w":87.18,"h":4.74},"filter":{"x":6.41,"y":29.38,"w":87.18,"h":3.32},"hijau":{"x":6.41,"y":59.72,"w":87.18,"h":6.64},"hadir":{"x":57.18,"y":41,"w":16.41,"h":4.15},"izin":{"x":75.64,"y":41,"w":16.41,"h":4.15}}},"p-cari":{"w":390,"h":844,"rects":{"cari":{"x":6.41,"y":65.05,"w":87.18,"h":4.74},"hadir":{"x":57.18,"y":75.95,"w":16.41,"h":4.15},"izin":{"x":75.64,"y":75.95,"w":16.41,"h":4.15}}},"p-cari-hadir":{"w":390,"h":844,"rects":{"baris":{"x":6.41,"y":74.76,"w":87.18,"h":6.52},"hadir":{"x":57.18,"y":75.95,"w":16.41,"h":4.15}}},"p-belum":{"w":390,"h":844,"rects":{"chip":{"x":24.68,"y":62.56,"w":15.8,"h":3.32},"daftar":{"x":6.41,"y":66.35,"w":87.18,"h":33.06}}},"p-timeline":{"w":390,"h":844,"rects":{"tab":{"x":23.1,"y":31.87,"w":15.58,"h":3.91},"daftar":{"x":6.41,"y":46.68,"w":87.18,"h":52.73}}},"p-stat":{"w":390,"h":844,"rects":{"stat":{"x":6.41,"y":21.21,"w":87.18,"h":7.11},"info":{"x":6.41,"y":30.92,"w":87.18,"h":1.78}}},"k-login":{"w":1024,"h":640,"rects":{"pin":{"x":36.72,"y":45.08,"w":26.56,"h":7.66},"masuk":{"x":36.72,"y":54.92,"w":26.56,"h":7.19}}},"k-siap":{"w":1024,"h":640,"rects":{"kamera":{"x":1.95,"y":12.81,"w":56.48,"h":50.83},"langkah":{"x":60.39,"y":17.57,"w":37.66,"h":25.54},"jam":{"x":90.99,"y":4.69,"w":7.06,"h":4.38},"hadir":{"x":32.36,"y":95.78,"w":1.2,"h":2.34},"status":{"x":1.95,"y":64.9,"w":56.48,"h":4.84}}},"k-hasil":{"w":1024,"h":640,"rects":{"panel":{"x":26.56,"y":24.28,"w":46.88,"h":51.44}}},"k-antrean":{"w":1024,"h":640,"rects":{"badge":{"x":69.07,"y":95.63,"w":28.97,"h":2.66}}},"k-habis":{"w":1024,"h":640,"rects":{"pesan":{"x":36.72,"y":62.89,"w":26.56,"h":4.69},"pin":{"x":36.72,"y":44.3,"w":26.56,"h":7.66},"masuk":{"x":36.72,"y":54.14,"w":26.56,"h":7.19}}},"a-login":{"w":390,"h":844,"rects":{"user":{"x":7.95,"y":28.26,"w":84.1,"h":4.74},"pin":{"x":7.95,"y":36.44,"w":84.1,"h":4.74},"masuk":{"x":7.95,"y":42.6,"w":84.1,"h":4.98}}},"a-beranda":{"w":390,"h":844,"rects":{"sesi":{"x":6.41,"y":13.51,"w":87.18,"h":4.74},"ket":{"x":6.41,"y":21.45,"w":64.18,"h":4.98},"simpanKet":{"x":72.13,"y":21.45,"w":21.46,"h":4.98},"dash":{"x":6.41,"y":40.05,"w":87.18,"h":4.5},"susulan":{"x":6.41,"y":45.5,"w":87.18,"h":4.74},"tutup":{"x":6.41,"y":51.18,"w":42.56,"h":4.74},"kartu":{"x":51.03,"y":51.18,"w":42.56,"h":4.74}}},"a-buka":{"w":390,"h":844,"rects":{"ket":{"x":6.41,"y":13.51,"w":87.18,"h":4.98},"buka":{"x":6.41,"y":19.43,"w":87.18,"h":4.5}}},"a-tutup":{"w":390,"h":844,"rects":{"tutup":{"x":6.41,"y":51.18,"w":42.56,"h":4.74}}},"a-koreksi-atas":{"w":390,"h":844,"rects":{"scan":{"x":6.41,"y":39.81,"w":47.31,"h":5.21},"status":{"x":6.41,"y":45.97,"w":87.18,"h":5.69},"foto":{"x":55.77,"y":39.81,"w":37.82,"h":5.21}}},"a-koreksi":{"w":390,"h":844,"rects":{"cari":{"x":6.41,"y":83.18,"w":87.18,"h":4.74},"alpa":{"x":6.41,"y":92.89,"w":87.18,"h":6.52},"hadir":{"x":57.18,"y":94.08,"w":16.41,"h":4.15},"izin":{"x":75.64,"y":94.08,"w":16.41,"h":4.15}}},"a-rekap":{"w":390,"h":844,"rects":{"wa":{"x":6.41,"y":9.12,"w":42.31,"h":6.64},"salin":{"x":50.77,"y":9.12,"w":42.82,"h":6.64},"isi":{"x":6.41,"y":19.79,"w":87.18,"h":30.81}}},"a-dash":{"w":390,"h":844,"rects":{"bulan":{"x":6.41,"y":16.35,"w":87.18,"h":7.23},"jk":{"x":6.41,"y":24.76,"w":87.18,"h":4.62},"kpi":{"x":3.08,"y":37.09,"w":93.85,"h":27.39},"sus":{"x":3.08,"y":65.89,"w":93.85,"h":21.13}}},"a-dash-grafik":{"w":390,"h":844,"rects":{"grafik":{"x":6.41,"y":38.2,"w":87.18,"h":23.7},"tip":{"x":6.41,"y":62.85,"w":87.18,"h":5.69},"legenda":{"x":6.41,"y":32.52,"w":87.18,"h":5.21}}},"a-dash-jamaah":{"w":390,"h":844,"rects":{"filter":{"x":6.41,"y":13.09,"w":87.18,"h":3.32},"cari":{"x":6.41,"y":17.11,"w":87.18,"h":4.74},"label":{"x":7.44,"y":28.01,"w":45.59,"h":1.78},"baris":{"x":6.41,"y":22.33,"w":87.18,"h":8.65}}},"a-riwayat":{"w":390,"h":844,"rects":{"tutup":{"x":86.67,"y":14.55,"w":9.23,"h":4.27},"ringkas":{"x":4.1,"y":21.72,"w":91.79,"h":7.11},"pola":{"x":4.1,"y":40.08,"w":91.79,"h":1.66},"merah":{"x":4.1,"y":66.1,"w":91.79,"h":7.13}}},"a-sus":{"w":390,"h":844,"rects":{"tab":{"x":6.41,"y":25.12,"w":87.18,"h":4.62},"filter":{"x":6.41,"y":30.69,"w":87.18,"h":3.32},"cari":{"x":6.41,"y":34.72,"w":87.18,"h":4.74},"sesi":{"x":6.41,"y":48.7,"w":87.18,"h":5.12}}},"a-sus-buka":{"w":390,"h":844,"rects":{"kepala":{"x":6.41,"y":38.39,"w":87.18,"h":5.12},"tandai":{"x":65.49,"y":47.36,"w":26.56,"h":3.55},"wa":{"x":6.41,"y":79.05,"w":42.31,"h":6.64},"salin":{"x":50.77,"y":79.05,"w":42.82,"h":6.64}}},"a-sus-jamaah":{"w":390,"h":844,"rects":{"baris":{"x":6.41,"y":21.68,"w":87.18,"h":10.78},"tandai":{"x":65.49,"y":27.61,"w":26.56,"h":3.55}}},"a-badge":{"w":390,"h":844,"rects":{"badge":{"x":58.87,"y":21.15,"w":16.32,"h":2.01},"susulan":{"x":6.41,"y":19.79,"w":87.18,"h":4.74},"dash":{"x":6.41,"y":14.34,"w":87.18,"h":4.5}}},"a-kartu":{"w":390,"h":844,"rects":{"filter":{"x":6.41,"y":11.26,"w":27.18,"h":4.98},"cetak":{"x":35.64,"y":11.26,"w":27.69,"h":4.98},"cari":{"x":6.41,"y":17.18,"w":87.18,"h":4.74},"bagikan":{"x":5.9,"y":57.82,"w":88.21,"h":3.79}}},"a-kartu-bagikan":{"w":390,"h":844,"rects":{"gambar":{"x":11.54,"y":20.01,"w":76.92,"h":47.07},"unduh":{"x":11.54,"y":75.25,"w":37.44,"h":4.74},"tutup":{"x":51.03,"y":75.25,"w":37.44,"h":4.74}}},"p-bentrok":{"w":390,"h":844,"rects":{"pesan":{"x":25,"y":84.72,"w":50,"h":12.91},"baris":{"x":6.41,"y":74.76,"w":87.18,"h":6.52},"sinkron":{"x":6.41,"y":30.92,"w":37.36,"h":1.78}}},"p-sudah":{"w":390,"h":844,"rects":{"pesan":{"x":25,"y":88.74,"w":50,"h":8.89},"baris":{"x":6.41,"y":74.76,"w":87.18,"h":6.52},"sinkron":{"x":6.41,"y":30.92,"w":36.89,"h":1.78}}},"a-sesi-panel":{"w":390,"h":844,"rects":{"cari":{"x":4.1,"y":19.94,"w":91.79,"h":4.74},"bulan":{"x":4.62,"y":27.64,"w":90.77,"h":1.78},"aktif":{"x":4.1,"y":30.13,"w":91.79,"h":7.12},"lain":{"x":4.1,"y":37.96,"w":91.79,"h":7.12},"tutup":{"x":86.67,"y":14.43,"w":9.23,"h":4.27}}},"a-sesi-lama":{"w":390,"h":844,"rects":{"muat":{"x":4.1,"y":93.38,"w":91.79,"h":4.74},"info":{"x":4.1,"y":16.98,"w":80,"h":1.78}}},"p-kartu":{"w":390,"h":844,"rects":{"kartu":{"x":4,"y":68.84,"w":92,"h":29.27},"tutup":{"x":84.97,"y":70.38,"w":7.69,"h":3.55},"tidak":{"x":8.87,"y":75.59,"w":83.79,"h":1.78}}}};
+var LAYAR = {"p-login":{"w":390,"h":844,"rects":{"user":{"x":7.95,"y":28.26,"w":84.1,"h":4.74},"pin":{"x":7.95,"y":36.44,"w":84.1,"h":4.74},"masuk":{"x":7.95,"y":42.6,"w":84.1,"h":4.98}}},"p-beranda":{"w":390,"h":844,"rects":{"sesi":{"x":6.41,"y":11.26,"w":87.18,"h":2.84},"stat":{"x":6.41,"y":21.21,"w":87.18,"h":7.11},"scan":{"x":6.41,"y":37.2,"w":47.31,"h":5.21},"foto":{"x":55.77,"y":37.2,"w":37.82,"h":5.21},"keluar":{"x":76.78,"y":4.15,"w":19.63,"h":2.73}}},"p-scan":{"w":390,"h":844,"rects":{"kamera":{"x":3.08,"y":6.99,"w":93.85,"h":43.36},"hasil":{"x":3.08,"y":54.5,"w":93.85,"h":12.32},"batal":{"x":73.63,"y":58.65,"w":19.71,"h":4.03},"tutup":{"x":73.95,"y":1.24,"w":22.97,"h":4.27}}},"p-daftar":{"w":390,"h":844,"rects":{"cari":{"x":6.41,"y":23.46,"w":87.18,"h":4.74},"filter":{"x":6.41,"y":29.38,"w":87.18,"h":3.32},"hijau":{"x":6.41,"y":59.72,"w":87.18,"h":6.64},"hadir":{"x":57.18,"y":41,"w":16.41,"h":4.15},"izin":{"x":75.64,"y":41,"w":16.41,"h":4.15}}},"p-cari":{"w":390,"h":844,"rects":{"cari":{"x":6.41,"y":65.05,"w":87.18,"h":4.74},"hadir":{"x":57.18,"y":75.95,"w":16.41,"h":4.15},"izin":{"x":75.64,"y":75.95,"w":16.41,"h":4.15}}},"p-cari-hadir":{"w":390,"h":844,"rects":{"baris":{"x":6.41,"y":74.76,"w":87.18,"h":6.52},"hadir":{"x":57.18,"y":75.95,"w":16.41,"h":4.15}}},"p-belum":{"w":390,"h":844,"rects":{"chip":{"x":24.68,"y":62.56,"w":15.8,"h":3.32},"daftar":{"x":6.41,"y":66.35,"w":87.18,"h":33.06}}},"p-timeline":{"w":390,"h":844,"rects":{"tab":{"x":23.1,"y":31.87,"w":15.58,"h":3.91},"daftar":{"x":6.41,"y":46.68,"w":87.18,"h":52.73}}},"p-stat":{"w":390,"h":844,"rects":{"stat":{"x":6.41,"y":21.21,"w":87.18,"h":7.11},"info":{"x":6.41,"y":30.92,"w":87.18,"h":1.78}}},"k-login":{"w":1024,"h":640,"rects":{"pin":{"x":36.72,"y":45.08,"w":26.56,"h":7.66},"masuk":{"x":36.72,"y":54.92,"w":26.56,"h":7.19}}},"k-siap":{"w":1024,"h":640,"rects":{"kamera":{"x":1.95,"y":12.81,"w":56.48,"h":50.83},"langkah":{"x":60.39,"y":17.57,"w":37.66,"h":25.54},"jam":{"x":90.99,"y":4.69,"w":7.06,"h":4.38},"hadir":{"x":32.36,"y":95.78,"w":1.2,"h":2.34},"status":{"x":1.95,"y":64.9,"w":56.48,"h":4.84}}},"k-hasil":{"w":1024,"h":640,"rects":{"panel":{"x":26.56,"y":24.28,"w":46.88,"h":51.44}}},"k-antrean":{"w":1024,"h":640,"rects":{"badge":{"x":69.07,"y":95.63,"w":28.97,"h":2.66}}},"k-habis":{"w":1024,"h":640,"rects":{"pesan":{"x":36.72,"y":62.89,"w":26.56,"h":4.69},"pin":{"x":36.72,"y":44.3,"w":26.56,"h":7.66},"masuk":{"x":36.72,"y":54.14,"w":26.56,"h":7.19}}},"a-login":{"w":390,"h":844,"rects":{"user":{"x":7.95,"y":28.26,"w":84.1,"h":4.74},"pin":{"x":7.95,"y":36.44,"w":84.1,"h":4.74},"masuk":{"x":7.95,"y":42.6,"w":84.1,"h":4.98}}},"a-beranda":{"w":390,"h":844,"rects":{"sesi":{"x":6.41,"y":13.51,"w":87.18,"h":4.74},"ket":{"x":6.41,"y":21.45,"w":64.18,"h":4.98},"simpanKet":{"x":72.13,"y":21.45,"w":21.46,"h":4.98},"dash":{"x":6.41,"y":40.05,"w":87.18,"h":4.5},"susulan":{"x":6.41,"y":45.5,"w":87.18,"h":4.74},"tutup":{"x":6.41,"y":51.18,"w":42.56,"h":4.74},"kartu":{"x":51.03,"y":51.18,"w":42.56,"h":4.74}}},"a-buka":{"w":390,"h":844,"rects":{"ket":{"x":6.41,"y":13.51,"w":87.18,"h":4.98},"buka":{"x":6.41,"y":19.43,"w":87.18,"h":4.5}}},"a-tutup":{"w":390,"h":844,"rects":{"tutup":{"x":6.41,"y":51.18,"w":42.56,"h":4.74}}},"a-koreksi-atas":{"w":390,"h":844,"rects":{"scan":{"x":6.41,"y":39.81,"w":47.31,"h":5.21},"status":{"x":6.41,"y":45.97,"w":87.18,"h":5.69},"foto":{"x":55.77,"y":39.81,"w":37.82,"h":5.21}}},"a-koreksi":{"w":390,"h":844,"rects":{"cari":{"x":6.41,"y":83.18,"w":87.18,"h":4.74},"alpa":{"x":6.41,"y":92.89,"w":87.18,"h":6.52},"hadir":{"x":57.18,"y":94.08,"w":16.41,"h":4.15},"izin":{"x":75.64,"y":94.08,"w":16.41,"h":4.15}}},"a-rekap":{"w":390,"h":844,"rects":{"wa":{"x":6.41,"y":9.12,"w":42.31,"h":6.64},"salin":{"x":50.77,"y":9.12,"w":42.82,"h":6.64},"isi":{"x":6.41,"y":19.79,"w":87.18,"h":30.81}}},"a-dash":{"w":390,"h":844,"rects":{"bulan":{"x":6.41,"y":16.35,"w":87.18,"h":7.23},"jk":{"x":6.41,"y":24.76,"w":87.18,"h":4.62},"kpi":{"x":3.08,"y":37.09,"w":93.85,"h":27.39},"sus":{"x":3.08,"y":65.89,"w":93.85,"h":21.13}}},"a-dash-grafik":{"w":390,"h":844,"rects":{"grafik":{"x":6.41,"y":38.2,"w":87.18,"h":23.7},"tip":{"x":6.41,"y":62.85,"w":87.18,"h":5.69},"legenda":{"x":6.41,"y":32.52,"w":87.18,"h":5.21}}},"a-dash-jamaah":{"w":390,"h":844,"rects":{"filter":{"x":6.41,"y":13.09,"w":87.18,"h":3.32},"cari":{"x":6.41,"y":17.11,"w":87.18,"h":4.74},"label":{"x":7.44,"y":28.01,"w":45.59,"h":1.78},"baris":{"x":6.41,"y":22.33,"w":87.18,"h":8.65}}},"a-riwayat":{"w":390,"h":844,"rects":{"tutup":{"x":86.67,"y":14.55,"w":9.23,"h":4.27},"ringkas":{"x":4.1,"y":21.72,"w":91.79,"h":7.11},"pola":{"x":4.1,"y":40.08,"w":91.79,"h":1.66},"merah":{"x":4.1,"y":66.1,"w":91.79,"h":7.13}}},"a-sus":{"w":390,"h":844,"rects":{"tab":{"x":6.41,"y":25.12,"w":87.18,"h":4.62},"filter":{"x":6.41,"y":30.69,"w":87.18,"h":3.32},"cari":{"x":6.41,"y":34.72,"w":87.18,"h":4.74},"sesi":{"x":6.41,"y":48.7,"w":87.18,"h":5.12}}},"a-sus-buka":{"w":390,"h":844,"rects":{"kepala":{"x":6.41,"y":38.39,"w":87.18,"h":5.12},"tandai":{"x":65.49,"y":47.36,"w":26.56,"h":3.55},"wa":{"x":6.41,"y":79.05,"w":42.31,"h":6.64},"salin":{"x":50.77,"y":79.05,"w":42.82,"h":6.64}}},"a-sus-jamaah":{"w":390,"h":844,"rects":{"baris":{"x":6.41,"y":21.68,"w":87.18,"h":10.78},"tandai":{"x":65.49,"y":27.61,"w":26.56,"h":3.55}}},"a-badge":{"w":390,"h":844,"rects":{"badge":{"x":58.87,"y":21.15,"w":16.32,"h":2.01},"susulan":{"x":6.41,"y":19.79,"w":87.18,"h":4.74},"dash":{"x":6.41,"y":14.34,"w":87.18,"h":4.5}}},"a-kartu":{"w":390,"h":844,"rects":{"filter":{"x":6.41,"y":11.26,"w":27.18,"h":4.98},"cetak":{"x":35.64,"y":11.26,"w":27.69,"h":4.98},"cari":{"x":6.41,"y":17.18,"w":87.18,"h":4.74},"bagikan":{"x":5.9,"y":57.82,"w":88.21,"h":3.79}}},"a-kartu-bagikan":{"w":390,"h":844,"rects":{"gambar":{"x":11.54,"y":20.01,"w":76.92,"h":47.07},"unduh":{"x":11.54,"y":75.25,"w":37.44,"h":4.74},"tutup":{"x":51.03,"y":75.25,"w":37.44,"h":4.74}}},"p-bentrok":{"w":390,"h":844,"rects":{"pesan":{"x":25,"y":84.72,"w":50,"h":12.91},"baris":{"x":6.41,"y":74.76,"w":87.18,"h":6.52},"sinkron":{"x":6.41,"y":30.92,"w":37.36,"h":1.78}}},"p-sudah":{"w":390,"h":844,"rects":{"pesan":{"x":25,"y":88.74,"w":50,"h":8.89},"baris":{"x":6.41,"y":74.76,"w":87.18,"h":6.52},"sinkron":{"x":6.41,"y":30.92,"w":36.89,"h":1.78}}},"a-sesi-panel":{"w":390,"h":844,"rects":{"cari":{"x":4.1,"y":19.94,"w":91.79,"h":4.74},"bulan":{"x":4.62,"y":27.64,"w":90.77,"h":1.78},"aktif":{"x":4.1,"y":30.13,"w":91.79,"h":7.12},"lain":{"x":4.1,"y":37.96,"w":91.79,"h":7.12},"tutup":{"x":86.67,"y":14.43,"w":9.23,"h":4.27}}},"a-sesi-lama":{"w":390,"h":844,"rects":{"muat":{"x":4.1,"y":93.38,"w":91.79,"h":4.74},"info":{"x":4.1,"y":16.98,"w":80,"h":1.78}}},"p-kartu":{"w":390,"h":844,"rects":{"kartu":{"x":4,"y":68.84,"w":92,"h":29.27},"tutup":{"x":84.97,"y":70.38,"w":7.69,"h":3.55},"tidak":{"x":8.87,"y":75.59,"w":83.79,"h":1.78}}},"j-masuk":{"w":390,"h":844,"rects":{"user":{"x":7.95,"y":36.92,"w":84.1,"h":5.73},"pin":{"x":7.95,"y":46.58,"w":84.1,"h":5.73},"masuk":{"x":7.95,"y":55.4,"w":84.1,"h":5.57},"tips":{"x":4.1,"y":63.69,"w":91.79,"h":15.85}}},"j-pin":{"w":390,"h":844,"rects":{"baru":{"x":7.95,"y":27.84,"w":84.1,"h":6.92},"ulang":{"x":7.95,"y":38.92,"w":84.1,"h":6.92},"syarat":{"x":7.95,"y":50.53,"w":84.1,"h":11.37},"simpan":{"x":7.95,"y":64.99,"w":84.1,"h":5.57}}},"j-belum":{"w":390,"h":844,"rects":{"sesi":{"x":4.1,"y":10.83,"w":91.79,"h":9.88},"hadir":{"x":28.46,"y":55.22,"w":43.08,"h":19.91},"izin":{"x":4.1,"y":84.62,"w":91.79,"h":5.81}}},"j-beranda":{"w":390,"h":844,"rects":{"sesi":{"x":4.1,"y":10.83,"w":91.79,"h":7.72},"peta":{"x":4.36,"y":19.85,"w":91.28,"h":20.14},"lokasi":{"x":4.36,"y":40,"w":91.28,"h":6.8},"perbarui":{"x":76.38,"y":41.9,"w":16.19,"h":3.1},"hadir":{"x":28.46,"y":54.15,"w":43.08,"h":19.91},"izin":{"x":4.1,"y":84.62,"w":91.79,"h":5.81},"rekap":{"x":50,"y":93.15,"w":46.92,"h":5.9}}},"j-hadir":{"w":390,"h":844,"rects":{"hasil":{"x":4.1,"y":19.73,"w":91.79,"h":34.45},"rekap":{"x":50,"y":93.15,"w":46.92,"h":5.9}}},"j-rekap":{"w":390,"h":844,"rects":{"bulan":{"x":4.1,"y":10.83,"w":91.79,"h":7.82},"ringkas":{"x":4.1,"y":19.83,"w":91.79,"h":25.04},"pola":{"x":7.95,"y":41.2,"w":84.1,"h":2.13},"daftar":{"x":4.1,"y":49.87,"w":91.79,"h":33.48}}},"j-luar":{"w":390,"h":844,"rects":{"lokasi":{"x":4.36,"y":40,"w":91.28,"h":6.8},"peta":{"x":4.36,"y":19.85,"w":91.28,"h":20.14},"hadir":{"x":28.46,"y":52.59,"w":43.08,"h":19.91},"cek":{"x":42.35,"y":75.84,"w":15.29,"h":3.1},"izin":{"x":4.1,"y":84.62,"w":91.79,"h":5.81}}},"j-izin":{"w":390,"h":844,"rects":{"alasan":{"x":7.95,"y":25.83,"w":84.1,"h":15.26},"ket":{"x":7.95,"y":45.26,"w":84.1,"h":11.04},"kirim":{"x":4.1,"y":76.6,"w":91.79,"h":5.57},"kembali":{"x":5.13,"y":2.13,"w":9.74,"h":4.5}}},"j-izin-ok":{"w":390,"h":844,"rects":{"hasil":{"x":4.1,"y":48.1,"w":91.79,"h":25.75},"hadir":{"x":28.46,"y":75.98,"w":43.08,"h":19.91}}},"a-menu-md":{"w":390,"h":844,"rects":{"mandiri":{"x":6.41,"y":17.42,"w":87.18,"h":4.74}}},"a-mandiri":{"w":390,"h":844,"rects":{"aktif":{"x":6.41,"y":16.35,"w":87.18,"h":8.77},"link":{"x":6.41,"y":26.3,"w":87.18,"h":12.8},"tab":{"x":6.41,"y":40.52,"w":87.18,"h":4.62},"cari":{"x":6.41,"y":53.67,"w":87.18,"h":4.74},"baris":{"x":6.41,"y":71.68,"w":87.18,"h":6.4},"belum":{"x":6.41,"y":97.27,"w":87.18,"h":6.4}}},"a-md-buat":{"w":390,"h":844,"rects":{"user":{"x":4.1,"y":85.19,"w":91.79,"h":4.74},"buat":{"x":4.1,"y":93.6,"w":91.79,"h":4.5}}},"a-md-pin":{"w":390,"h":844,"rects":{"kotak":{"x":4.1,"y":61.58,"w":91.79,"h":17.57},"wa":{"x":4.1,"y":87.91,"w":91.79,"h":4.5},"salin":{"x":4.1,"y":93.36,"w":44.87,"h":4.74}}},"a-md-kelola":{"w":390,"h":844,"rects":{"pin":{"x":4.1,"y":77.25,"w":91.79,"h":4.74},"hp":{"x":4.1,"y":82.94,"w":91.79,"h":4.74},"nonaktif":{"x":4.1,"y":88.63,"w":91.79,"h":4.74}}},"a-md-area":{"w":390,"h":844,"rects":{"peta":{"x":6.41,"y":26.3,"w":87.18,"h":37.91},"lapis":{"x":64.73,"y":27.25,"w":26.81,"h":3.2},"titik":{"x":28.21,"y":50.59,"w":6.15,"h":2.84},"ring":{"x":6.41,"y":65.17,"w":87.18,"h":1.9},"posisi":{"x":6.41,"y":68.01,"w":42.56,"h":4.74},"undo":{"x":51.03,"y":68.01,"w":42.56,"h":4.74},"tol":{"x":6.41,"y":82.35,"w":23.08,"h":2.49},"simpan":{"x":6.41,"y":91.35,"w":87.18,"h":4.5}}}};
 
 /* Setiap langkah: s = layar, t = tombol yang ditandai pada layar itu. */
 var TOPIK = [
@@ -388,6 +389,42 @@ var TOPIK = [
       { s: 'a-kartu-bagikan', t: 'tutup', teks: 'Tap <b>Tutup</b>.' } ],
     tips: 'Gunakan <b>Chrome</b> (Android) / <b>Safari</b> (iPhone) dan link GitHub Pages. Firefox tidak bisa membagikan gambar.' },
 
+  { id: 'mandiri-area', peran: 'admin', judul: 'Presensi Mandiri: atur area masjid',
+    kapan: 'Sekali di awal (atau bila area berubah). Jamaah hanya bisa tap <b>HADIR</b> dari HP bila berada di dalam area ini.',
+    langkah: [
+      { s: 'a-menu-md', t: 'mandiri', teks: 'Di Menu Admin, tap <b>Presensi Mandiri (HP jamaah)</b>.' },
+      { s: 'a-md-area', t: 'peta', teks: 'Buka tab <b>Area presensi</b>, lalu <b>tap peta</b> di setiap sudut halaman &amp; parkir masjid secara berurutan.', kecil: 'Titik bisa digeser. Tap titik untuk menghapusnya.' },
+      { s: 'a-md-area', t: 'lapis', teks: '<b>Satelit</b> membantu melihat batas lahan.' },
+      { s: 'a-md-area', t: 'posisi', teks: 'Atau berjalan ke tiap sudut lalu tap <b>Posisi saya</b> — titik ditaruh di posisi HP.' },
+      { s: 'a-md-area', t: 'undo', teks: '<b>Hapus terakhir</b> bila salah menaruh titik.' },
+      { s: 'a-md-area', t: 'ring', teks: 'Periksa jumlah titik &amp; luas area (minimal 3 titik).' },
+      { s: 'a-md-area', t: 'tol', teks: 'Isi <b>Toleransi GPS</b> — bawaan <b>20 m</b>.', kecil: 'GPS HP biasanya meleset 5–30 m, terutama di dalam gedung. Posisi sampai sejauh ini di luar garis tetap dianggap di dalam.' },
+      { s: 'a-md-area', t: 'simpan', teks: 'Tap <b>Simpan area</b>.' },
+      { s: 'a-mandiri', t: 'aktif', teks: 'Centang <b>Aktifkan presensi mandiri</b>.' },
+      { s: 'a-mandiri', t: 'link', teks: 'Bagikan link halaman jamaah: <b>Salin link</b> atau <b>Kirim ke grup</b>.' } ],
+    tips: 'Uji dulu dengan 2–3 HP di dalam gedung, halaman, dan luar pagar. Jika jamaah di dalam masjid masih ditolak, naikkan toleransi (mis. 30 m). Pengaturan tersimpan di tab <b>Pengaturan</b> (Area Presensi, Toleransi GPS).' },
+
+  { id: 'mandiri-akun', peran: 'admin', judul: 'Presensi Mandiri: buat akun jamaah',
+    kapan: 'Setiap jamaah yang ingin absen dari HP perlu akun (username + PIN).',
+    langkah: [
+      { s: 'a-mandiri', t: 'cari', teks: 'Di tab <b>Akun jamaah</b>, cari nama jamaah.', kecil: 'Filter <b>Belum punya akun</b> membantu melihat yang belum dibuatkan.' },
+      { s: 'a-mandiri', t: 'belum', teks: 'Tap jamaah berlabel <b>Belum ada akun</b>.' },
+      { s: 'a-md-buat', t: 'user', teks: 'Periksa <b>username</b> (boleh diubah: huruf kecil, angka, titik).' },
+      { s: 'a-md-buat', t: 'buat', teks: 'Tap <b>Buat akun &amp; PIN</b>.' },
+      { s: 'a-md-pin', t: 'kotak', teks: 'Username &amp; <b>PIN awal</b> tampil — <b>hanya sekali</b>.' },
+      { s: 'a-md-pin', t: 'wa', teks: 'Tap <b>Kirim ke WhatsApp jamaah</b>. Pesan berisi link, username, PIN awal, dan cara masuk.' },
+      { s: 'a-md-pin', t: 'salin', teks: 'Atau <b>Salin teks</b> lalu tempel di aplikasi chat lain.' } ],
+    tips: 'PIN tidak tersimpan dalam bentuk asli (terenkripsi di tab <b>Akun Jamaah</b>), jadi admin tidak bisa melihatnya lagi. Saat pertama masuk jamaah wajib membuat PIN baru.' },
+
+  { id: 'mandiri-kelola', peran: 'admin', judul: 'Presensi Mandiri: lupa PIN / ganti HP',
+    kapan: 'Jamaah lupa PIN, ganti HP, atau akun perlu dihentikan. Label di daftar: <b>Aktif</b>, <b>PIN awal</b> (belum ganti PIN), <b>Belum masuk</b>, <b>Nonaktif</b>.',
+    langkah: [
+      { s: 'a-mandiri', t: 'baris', teks: 'Tap nama jamaah yang sudah punya akun.' },
+      { s: 'a-md-kelola', t: 'pin', teks: '<b>Reset PIN</b> — PIN awal baru dibuat (kirim lagi lewat WhatsApp). HP lama ikut dilepas.' },
+      { s: 'a-md-kelola', t: 'hp', teks: '<b>Reset HP</b> — jamaah bisa masuk di HP baru dengan PIN yang sama.', kecil: 'Satu akun hanya untuk satu HP. Tampil abu-abu bila belum ada HP terdaftar.' },
+      { s: 'a-md-kelola', t: 'nonaktif', teks: '<b>Nonaktifkan akun</b> — jamaah langsung keluar dan tidak bisa masuk. Bisa diaktifkan lagi.' } ],
+    tips: 'Semua tindakan tercatat di tab <b>Log</b>. Di daftar petugas, hadir dari HP tampil dengan metode <b>Mandiri (HP)</b>; izin menampilkan alasannya.' },
+
   { id: 'pengaturan', peran: 'admin', judul: 'Pengaturan di Google Sheet',
     kapan: 'Tab <b>Pengaturan</b> (kolom A = nama, B = nilai). Perubahan langsung berlaku.',
     langkah: [],
@@ -399,7 +436,10 @@ var TOPIK = [
       ['Ambang Kurang / Ambang Perhatian (%)', 'Batas kategori Kurang / Perlu Perhatian / Baik'],
       ['Izin Dihitung Hadir', 'YA = izin dianggap hadir dalam persentase'],
       ['Batas Alpa Beruntun', 'Minimal rangkaian alpa berturut-turut agar diberi label'],
-      ['Tab Petugas · kolom F Username', 'Username login petugas (kosong = login PIN saja)'] ] },
+      ['Tab Petugas · kolom F Username', 'Username login petugas (kosong = login PIN saja)'],
+      ['Presensi Mandiri · Area Presensi · Toleransi GPS (m)', 'Diatur dari aplikasi admin → <b>Presensi Mandiri</b> (area jangan diubah manual)'],
+      ['Batas Akurasi GPS (m)', 'Bawaan 100 — GPS lebih buruk dari ini, jamaah diminta mencoba lagi'],
+      ['Tab Akun Jamaah · Tab Izin Jamaah', 'Akun presensi mandiri (PIN terenkripsi) &amp; daftar izin beserta alasan'] ] },
     tips: 'Menu spreadsheet <b>Absensi → 3. Pasang otomatisasi</b> menambahkan baris pengaturan yang belum ada.' },
 
   { id: 'golive', peran: 'admin', judul: 'Checklist sebelum dipakai (go-live)',
@@ -410,7 +450,70 @@ var TOPIK = [
       { teks: 'Isi kolom <b>Username</b> di tab Petugas dan bagikan ke tiap petugas.' },
       { teks: 'Pastikan ada akun ber-peran <b>Kiosk</b> untuk tablet.' },
       { teks: 'Cetak / bagikan <b>kartu QR</b> semua jamaah.' },
-      { teks: 'Uji coba sekali: scan di HP petugas & kiosk, tutup sesi, kirim rekap.' } ] },
+      { teks: 'Uji coba sekali: scan di HP petugas & kiosk, tutup sesi, kirim rekap.' },
+      { teks: 'Presensi mandiri: gambar <b>area masjid</b>, aktifkan, buat akun beberapa jamaah, lalu uji tap HADIR di dalam & di luar area.' } ] },
+
+  // ===================== JAMAAH (HP) =====================
+  { id: 'jamaah-masuk', peran: 'jamaah', judul: 'Masuk pertama & buat PIN baru',
+    kapan: 'Buka link <a href="presensi.html">Presensi Mandiri</a> dari pesan WhatsApp pengurus, di <b>Chrome</b> (Android) atau <b>Safari</b> (iPhone).',
+    langkah: [
+      { s: 'j-masuk', t: 'user', teks: 'Isi <b>Username</b> dari pengurus.' },
+      { s: 'j-masuk', t: 'pin', teks: 'Isi <b>PIN awal</b> dari pengurus.' },
+      { s: 'j-masuk', t: 'masuk', teks: 'Tap <b>Masuk</b>.' },
+      { s: 'j-pin', t: 'baru', teks: 'Buat <b>PIN baru</b> (6 angka) yang hanya Anda ketahui.' },
+      { s: 'j-pin', t: 'ulang', teks: 'Ketik ulang PIN baru.' },
+      { s: 'j-pin', t: 'syarat', teks: 'Pastikan semua syarat <b>hijau</b>: 6 angka, tidak berurutan / sama semua, kedua PIN sama.' },
+      { s: 'j-pin', t: 'simpan', teks: 'Tap <b>Simpan &amp; lanjut</b>. <b>Ingat baik-baik PIN ini.</b>' } ],
+    tips: 'Login bertahan <b>24 jam</b> di HP ini. Satu akun hanya untuk <b>satu HP</b>. Simpan ke layar utama: menu browser (⋮ atau Bagikan) → <b>Tambahkan ke layar utama</b>, agar mudah dibuka seperti aplikasi.' },
+
+  { id: 'jamaah-hadir', peran: 'jamaah', judul: 'Absen HADIR dengan satu tap',
+    kapan: 'Saat sudah tiba di masjid dan sesi pengajian sudah dibuka.',
+    langkah: [
+      { s: 'j-beranda', t: 'sesi', teks: 'Pastikan sesi hari ini <b>terbuka</b>.', kecil: 'Belum dibuka? Tunggu — layar memperbarui sendiri. Tap kartu ini untuk memperbarui sekarang.' },
+      { s: 'j-beranda', t: 'peta', teks: 'Peta menampilkan <b>area masjid</b> (garis merah) dan <b>posisi Anda</b> (titik biru).' },
+      { s: 'j-beranda', t: 'lokasi', teks: 'Tulisan hijau <b>Anda di dalam area masjid</b> berarti siap absen.', kecil: 'Saat pertama, izinkan akses <b>lokasi</b> bila browser meminta.' },
+      { s: 'j-beranda', t: 'hadir', teks: 'Tap <b>HADIR</b> sekali.' },
+      { s: 'j-hadir', t: 'hasil', teks: '<b>Hadir tercatat</b> beserta jamnya (tepat waktu / terlambat). Selesai.' } ],
+    tips: 'Lokasi dicek di server — tombol tidak bisa dipakai dari rumah. Yang disimpan hanya akurasi GPS, <b>bukan lokasi Anda</b>.' },
+
+  { id: 'jamaah-luar', peran: 'jamaah', judul: 'Tombol HADIR abu-abu?',
+    kapan: 'Tombol HADIR hanya aktif bila sesi sudah dibuka <b>dan</b> HP berada di area masjid.',
+    langkah: [
+      { s: 'j-belum', t: 'sesi', teks: '<b>Belum ada sesi</b>: tunggu sesi dibuka (otomatis sesuai jadwal atau oleh pengurus).' },
+      { s: 'j-belum', t: 'hadir', teks: 'Tombol aktif sendiri setelah sesi dibuka (diperiksa tiap ±20 detik).' },
+      { s: 'j-luar', t: 'lokasi', teks: '<b>Di luar area masjid</b>: tertulis jarak Anda dari area.' },
+      { s: 'j-luar', t: 'cek', teks: 'Sudah di dalam masjid? Tap <b>Cek lagi</b> / <b>Perbarui</b>, dekati jendela atau pintu agar GPS lebih akurat.' } ],
+    tips: '<b>Akses lokasi ditolak?</b> Buka pengaturan situs di browser → Lokasi → Izinkan, lalu Perbarui. Pastikan GPS / Lokasi HP menyala.' },
+
+  { id: 'jamaah-izin', peran: 'jamaah', judul: 'Tidak bisa hadir: ajukan izin',
+    kapan: 'Izin hanya untuk sesi <b>hari ini</b>. Boleh dikirim sebelum sesi dibuka — akan tercatat otomatis saat sesi dibuka.',
+    langkah: [
+      { s: 'j-luar', t: 'izin', teks: 'Di beranda, tap <b>Tidak bisa hadir? Ajukan izin</b>.' },
+      { s: 'j-izin', t: 'alasan', teks: 'Pilih <b>alasan</b>: Sakit, Pekerjaan, Perjalanan, Urusan keluarga, atau Lainnya.' },
+      { s: 'j-izin', t: 'ket', teks: 'Tambahkan <b>keterangan</b> singkat (wajib bila memilih Lainnya).' },
+      { s: 'j-izin', t: 'kirim', teks: 'Tap <b>Kirim izin</b>.' },
+      { s: 'j-izin-ok', t: 'hasil', teks: '<b>Izin tercatat</b>. Pengurus dapat melihat alasannya.' },
+      { s: 'j-izin-ok', t: 'hadir', teks: 'Ternyata bisa datang? Tap <b>HADIR</b> di area masjid — status berubah menjadi Hadir.' } ],
+    tips: 'Untuk sesi <b>Penyampaian Tex</b>, jamaah yang izin tetap wajib mengikuti susulan sesuai jadwal pengurus.' },
+
+  { id: 'jamaah-rekap', peran: 'jamaah', judul: 'Melihat rekap kehadiran saya',
+    kapan: 'Tap <b>Rekap saya</b> di bagian bawah layar.',
+    langkah: [
+      { s: 'j-rekap', t: 'bulan', teks: 'Bulan berjalan tampil lebih dulu; tap panah untuk bulan sebelumnya.' },
+      { s: 'j-rekap', t: 'ringkas', teks: '<b>% kehadiran</b>, kategori, serta jumlah Tepat · Terlambat · Izin · Alpa.', kecil: 'Dihitung dari sesi yang sudah ditutup.' },
+      { s: 'j-rekap', t: 'pola', teks: '<b>Pola kehadiran</b>: hijau hadir, kuning terlambat, ungu izin, merah alpa.' },
+      { s: 'j-rekap', t: 'daftar', teks: 'Status tiap sesi beserta jam datang atau alasan izin.' } ] },
+
+  { id: 'jamaah-kendala', peran: 'jamaah', judul: 'Kendala yang sering terjadi',
+    kapan: 'Hubungi pengurus bila kendala berikut tidak teratasi.',
+    langkah: [],
+    tabel: { kepala: ['Pesan / kendala', 'Solusi'], baris: [
+      ['"Akun ini sudah terdaftar di HP lain"', 'Ganti HP atau data browser terhapus → minta pengurus <b>Reset HP</b>'],
+      ['Lupa PIN', 'Minta pengurus <b>Reset PIN</b> → masuk dengan PIN awal baru, lalu buat PIN baru'],
+      ['"Terlalu banyak PIN salah"', 'Tunggu 15 menit, atau minta Reset PIN'],
+      ['Diminta masuk lagi', 'Normal setelah 24 jam, atau bila pengurus mengubah PIN/HP akun Anda'],
+      ['"Server ramai, mencoba lagi"', 'Biarkan — aplikasi mencoba ulang otomatis'],
+      ['"Sinyal GPS kurang akurat"', 'Dekati jendela/pintu, tunggu sebentar, tap Cek lagi'] ] } },
 ];
 
 /* ---------------- tampilan ---------------- */

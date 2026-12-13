@@ -1,6 +1,6 @@
 # Panduan Pengurus — Absensi Pengajian BBK02
 
-Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **31**.
+Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **32**.
 
 > **Lebih suka melihat tampilan langsung?** Buka **tutorial interaktif** bergambar (langkah demi langkah, tombol ditandai):
 > https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html
@@ -148,7 +148,9 @@ Aturan ini **tidak berlaku untuk koreksi Admin** pada sesi yang sudah ditutup.
 
 ## 6a. Presensi mandiri dari HP jamaah
 
-Jamaah yang punya akun bisa absen sendiri dari HP-nya: **tap HADIR sekali** saat sudah berada di area masjid. Halaman jamaah: https://smeargle-sys.github.io/WEB_ABSEN_BBK02/presensi.html
+Jamaah yang punya akun bisa absen sendiri dari HP-nya: **tap HADIR sekali** saat sudah berada di area masjid. Halaman jamaah (**Presensi Mandiri Kelompok Babakan Barat**): https://smeargle-sys.github.io/WEB_ABSEN_BBK02/presensi.html
+
+> **Panduan bergambar untuk dibagikan ke jamaah:** https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html#jamaah-masuk (tab **Jamaah**). Untuk pengurus: tab **Admin** → topik *Presensi Mandiri*.
 
 **Menyiapkan (admin) — Menu Admin → Presensi Mandiri (HP jamaah)**
 1. Tab **Area presensi**: tap peta untuk menaruh titik sudut area secara berurutan mengelilingi masjid (halaman & parkir). Bisa juga berjalan ke tiap sudut lalu tap **Posisi saya**. Titik bisa digeser; tap titik untuk menghapusnya. Tombol **Satelit** membantu melihat batas lahan.

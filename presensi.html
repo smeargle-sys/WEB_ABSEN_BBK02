@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#D8001F">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Presensi Mandiri</title>
+<title>Presensi Mandiri Kelompok Babakan Barat</title>
 <!-- config.js: link web app Apps Script (/exec), sama dengan aplikasi petugas -->
 <script src="config.js" onerror="void 0"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -63,9 +63,9 @@
 
   /* masuk */
   .masuk-hd { background:linear-gradient(120deg, var(--red), var(--red2)); color:#fff; padding:calc(40px + env(safe-area-inset-top)) 24px 28px; text-align:center; }
-  .masuk-hd .logo { width:64px; height:64px; border-radius:18px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; margin:0 auto 12px; }
-  .masuk-hd .logo svg { width:34px; height:34px; stroke-width:2.2; }
-  .masuk-hd h1 { margin:0; font-size:24px; }
+  .masuk-hd .logo { width:60px; height:60px; border-radius:50%; background:#fff; color:var(--red); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; box-shadow:0 6px 18px rgba(0,0,0,.18), 0 0 0 6px rgba(255,255,255,.14); }
+  .masuk-hd .logo svg { width:30px; height:30px; stroke-width:2; }
+  .masuk-hd h1 { margin:0; font-size:24px; line-height:1.25; }
   .masuk-hd p { margin:6px 0 0; font-size:14px; opacity:.92; }
   .tips { display:flex; flex-direction:column; gap:8px; font-size:13px; color:var(--mut); }
   .tips div { display:flex; gap:10px; align-items:flex-start; }
@@ -172,8 +172,8 @@
   <!-- MASUK -->
   <section id="vMasuk" class="hide">
     <div class="masuk-hd">
-      <div class="logo"><svg class="ic"><use href="#i-tap"/></svg></div>
-      <h1>Presensi Mandiri</h1>
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s-7-6.1-7-11.7a7 7 0 0 1 14 0c0 5.6-7 11.7-7 11.7z"/><path d="m9 9.8 2.1 2.1L15.2 8"/></svg></div>
+      <h1>Presensi Mandiri<br>Kelompok Babakan Barat</h1>
       <p id="mKelompok">Hadir cukup dengan satu tap</p>
     </div>
     <main>
@@ -185,7 +185,6 @@
         <input type="password" id="mPin" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" maxlength="6" required>
         <p class="msg" id="mMsg" role="alert"></p>
         <button class="btn" id="mBtn" type="submit">Masuk</button>
-        <p class="muted center" style="margin:10px 0 0">Username &amp; PIN diberikan oleh pengurus.</p>
       </form>
       <div class="card tips">
         <div><svg class="ic"><use href="#i-clock"/></svg><span>Tetap masuk selama 24 jam di HP ini.</span></div>
@@ -313,7 +312,7 @@
  * Lokasi HP dicek di SERVER terhadap area poligon; pengecekan di HP hanya untuk tampilan.
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 31;
+var VERSI_APP = 32;
 var K_TOKEN = 'presensi_token', K_HP = 'presensi_hp', K_USER = 'presensi_user';
 var ST = { token: null, info: null, akun: null, rekap: null, bulan: '', view: 'home', pos: null, posErr: null, watch: null, hadirBusy: false, alasan: '', infoT: null };
 
