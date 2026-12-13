@@ -82,7 +82,8 @@
   .cek svg { color:#D1D5DB; stroke-width:3; }
   .cek .y { color:var(--ok); font-weight:700; } .cek .y svg { color:var(--ok); }
   .l-kuat { font-size:15px; font-weight:800; color:var(--ink); }
-  #vPin input[type=password] { font-size:26px; font-weight:800; letter-spacing:.4em; text-align:center; padding:10px 12px; }
+  #vPin .pin-wrap input { padding-left:50px; }
+  #vPin input[type=password], #vPin .pin-wrap input[type=text] { font-size:26px; font-weight:800; letter-spacing:.4em; text-align:center; padding:10px 12px; }
   .info-kuat { font-size:15px; line-height:1.45; color:#1E3A8A; }
 
   /* beranda */
@@ -193,6 +194,14 @@
   .leaflet-tooltip.mq-label { background:#fff; border:0; border-radius:8px; padding:3px 9px; font-size:12px; font-weight:800; color:var(--red2); box-shadow:0 2px 8px rgba(0,0,0,.25); white-space:nowrap; }
   .leaflet-tooltip.mq-label::before { display:none; }
 
+  /* ikon mata: lihat / sembunyikan PIN */
+  .pin-wrap { position:relative; }
+  .pin-wrap input { padding-right:50px !important; }
+  .pin-mata { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:0; background:none; color:#6B7280; display:flex; align-items:center; justify-content:center; cursor:pointer; border-radius:10px; padding:0; }
+  .pin-mata:active { background:rgba(0,0,0,.05); }
+  .pin-mata svg { width:22px; height:22px; }
+  .pin-mata .tutup, .pin-mata.lihat .buka { display:none; }
+  .pin-mata.lihat .tutup { display:block; }
   #toast { position:fixed; left:50%; top:calc(12px + env(safe-area-inset-top)); transform:translateX(-50%); max-width:90%; padding:10px 16px; border-radius:12px; font-size:14px; font-weight:600;
            color:#fff; background:#111827; box-shadow:0 8px 24px rgba(0,0,0,.2); z-index:9999; display:none; text-align:center; }
   #toast.err { background:var(--err); } #toast.ok { background:var(--ok); }
@@ -219,12 +228,12 @@
         <label class="l" for="mUser">Username</label>
         <input type="text" id="mUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required>
         <label class="l" for="mPin" style="margin-top:10px">PIN</label>
-        <input type="password" id="mPin" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" maxlength="6" required>
+        <div class="pin-wrap"><input type="password" id="mPin" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" required><button type="button" class="pin-mata" aria-label="Lihat PIN" title="Lihat PIN"><svg class="buka" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="tutup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.8M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg></button></div>
         <p class="msg" id="mMsg" role="alert"></p>
         <button class="btn" id="mBtn" type="submit">Masuk</button>
       </form>
       <div class="card tips">
-        <div><svg class="ic"><use href="#i-clock"/></svg><span>Tetap masuk selama 24 jam di HP ini.</span></div>
+        <div><svg class="ic"><use href="#i-clock"/></svg><span>Sesi login tersimpan selama 24 jam setelah login terakhir.</span></div>
         <div><svg class="ic"><use href="#i-phone"/></svg><span>Satu akun hanya untuk satu HP. Ganti HP? Minta pengurus menekan <b>Reset HP</b>.</span></div>
         <div><svg class="ic"><use href="#i-pin"/></svg><span>Izinkan akses lokasi agar tombol Hadir bisa dipakai di area masjid.</span></div>
       </div>
@@ -239,9 +248,9 @@
       <div class="info info-kuat"><svg class="ic"><use href="#i-shield"/></svg><span><b>Ini login pertama Anda.</b><br>Ganti PIN dari pengurus dengan <b>PIN pribadi</b> yang hanya Anda ketahui. <b>Ingat baik-baik PIN baru ini</b> — dipakai setiap kali masuk.</span></div>
       <form class="card" id="fPin">
         <label class="l l-kuat" for="pBaru">PIN baru (6 angka)</label>
-        <input type="password" id="pBaru" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password">
+        <div class="pin-wrap"><input type="password" id="pBaru" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password"><button type="button" class="pin-mata" aria-label="Lihat PIN" title="Lihat PIN"><svg class="buka" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="tutup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.8M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg></button></div>
         <label class="l l-kuat" for="pUlang" style="margin-top:12px">Ulangi PIN baru</label>
-        <input type="password" id="pUlang" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password">
+        <div class="pin-wrap"><input type="password" id="pUlang" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password"><button type="button" class="pin-mata" aria-label="Lihat PIN" title="Lihat PIN"><svg class="buka" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="tutup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.8M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg></button></div>
         <div class="cek-j">Syarat PIN baru:</div>
         <div class="cek">
           <div id="c1"><svg class="ic"><use href="#i-check"/></svg>6 angka</div>
@@ -351,7 +360,7 @@
  * Lokasi HP dicek di SERVER terhadap area poligon; pengecekan di HP hanya untuk tampilan.
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 36;
+var VERSI_APP = 37;
 var K_TOKEN = 'presensi_token', K_HP = 'presensi_hp', K_USER = 'presensi_user';
 var ST = { token: null, info: null, akun: null, rekap: null, bulan: '', view: 'home', pos: null, posErr: null, watch: null, hadirBusy: false, alasan: '', infoT: null };
 
@@ -826,6 +835,15 @@ document.addEventListener('visibilitychange', function () {
 });
 window.addEventListener('resize', function () { setTimeout(petaUkur, 100); });
 
+/* ---------- kolom PIN: hanya angka (juga saat tempel / isi otomatis), maks 6 digit ---------- */
+['mPin', 'pBaru', 'pUlang'].forEach(function (id) {
+  var el = $(id);
+  el.addEventListener('input', function () {
+    var v = el.value, b = v.replace(/\D/g, '').slice(0, 6);
+    if (v !== b) { el.value = b; el.dispatchEvent(new Event('input')); }   // picu ulang agar cek syarat PIN ikut diperbarui
+  });
+});
+
 /* ---------- mulai ---------- */
 (function start() {
   if (location.hash || /[?&]v=/.test(location.search)) history.replaceState(null, '', location.pathname);
@@ -842,6 +860,16 @@ window.addEventListener('resize', function () { setTimeout(petaUkur, 100); });
       if (e.jaringan) { ST.token = ambil(K_TOKEN); }
     });
 })();
+
+/* ikon mata di kolom PIN: lihat / sembunyikan */
+Array.prototype.forEach.call(document.querySelectorAll('.pin-mata'), function (b) {
+  b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // fokus tetap di kolom PIN
+  b.addEventListener('click', function () {
+    var i = b.parentNode.querySelector('input'), lihat = i.type === 'password';
+    i.type = lihat ? 'text' : 'password'; b.classList.toggle('lihat', lihat);
+    b.setAttribute('aria-label', lihat ? 'Sembunyikan PIN' : 'Lihat PIN'); b.title = b.getAttribute('aria-label');
+  });
+});
 </script>
 </body>
 </html>

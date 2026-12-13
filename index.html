@@ -384,6 +384,14 @@
     .card { border:0; padding:0; }
     .kartu-grid { grid-template-columns:repeat(3, 1fr); }
   }
+  /* ikon mata: lihat / sembunyikan PIN */
+  .pin-wrap { position:relative; }
+  .pin-wrap input { padding-right:50px !important; }
+  .pin-mata { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:0; background:none; color:#6B7280; display:flex; align-items:center; justify-content:center; cursor:pointer; border-radius:10px; padding:0; }
+  .pin-mata:active { background:rgba(0,0,0,.05); }
+  .pin-mata svg { width:22px; height:22px; }
+  .pin-mata .tutup, .pin-mata.lihat .buka { display:none; }
+  .pin-mata.lihat .tutup { display:block; }
 </style>
 </head>
 <body>
@@ -414,7 +422,7 @@
       <label class="l" for="user">Username</label>
       <input type="text" id="user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Username dari Admin" style="margin-bottom:10px">
       <label class="l" for="pin">PIN</label>
-      <input type="password" id="pin" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN">
+      <div class="pin-wrap"><input type="password" id="pin" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN"><button type="button" class="pin-mata" aria-label="Lihat PIN" title="Lihat PIN"><svg class="buka" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="tutup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.8M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg></button></div>
       <button class="btn btn-w" id="btnLogin" style="margin-top:12px;padding:12px">Masuk</button>
       <p class="muted" id="loginMsg" style="color:var(--err)"></p>
       <p class="muted" style="margin:6px 0 0;font-size:12px">Belum diberi username oleh Admin? Kosongkan kolom Username dan masuk dengan PIN saja.</p>
@@ -687,7 +695,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 36;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 37;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -2607,6 +2615,16 @@ $('btnCobaLagi').onclick = function () { var t = ambilLogin(); if (!t) { locatio
   var saved = ambilLogin();
   if (saved) { show($('vLogin'), false); show($('vLoading'), true); progres('Memuat absensi...'); lanjutkanSesi(saved); }
 })();
+
+/* ikon mata di kolom PIN: lihat / sembunyikan */
+Array.prototype.forEach.call(document.querySelectorAll('.pin-mata'), function (b) {
+  b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // fokus tetap di kolom PIN
+  b.addEventListener('click', function () {
+    var i = b.parentNode.querySelector('input'), lihat = i.type === 'password';
+    i.type = lihat ? 'text' : 'password'; b.classList.toggle('lihat', lihat);
+    b.setAttribute('aria-label', lihat ? 'Sembunyikan PIN' : 'Lihat PIN'); b.title = b.getAttribute('aria-label');
+  });
+});
 </script>
 </body>
 </html>

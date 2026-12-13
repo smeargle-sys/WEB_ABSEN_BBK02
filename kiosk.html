@@ -26,9 +26,11 @@
   .login-box h1 { margin: 0 0 8px; font-size: 24px; color: var(--navy); }
   .login-box .sub { font-size: 13px; color: var(--mut); margin-bottom: 24px; }
   .login-box input { width: 100%; padding: 12px 16px; font-size: 18px; border: 2px solid var(--bd); border-radius: 12px; margin-bottom: 14px; text-align: center; letter-spacing: 2px; }
+  .login-box .pin-wrap input { margin-bottom:0; padding-left:50px; }
   .login-box input:focus { outline: none; border-color: var(--navy); }
   .login-box button { width: 100%; padding: 14px; font-size: 16px; font-weight: 700; border: 0; border-radius: 12px; background: var(--navy); color: #fff; cursor: pointer; }
   .login-box button:active { background: #0D1428; }
+  .login-box .pin-mata, .login-box .pin-mata:active { width:44px; padding:0; background:none; color:#6B7280; border-radius:10px; }
   .login-box .err { color: var(--err); font-size: 12px; margin-top: 10px; min-height: 20px; }
   
   /* ===== HEADER ===== */
@@ -146,6 +148,14 @@
              border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .loading-text { font-size: 14px; opacity: 0.9; margin-top: 20px; }
+  /* ikon mata: lihat / sembunyikan PIN */
+  .pin-wrap { position:relative; }
+  .pin-wrap input { padding-right:50px !important; }
+  .pin-mata { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:0; background:none; color:#6B7280; display:flex; align-items:center; justify-content:center; cursor:pointer; border-radius:10px; padding:0; }
+  .pin-mata:active { background:rgba(0,0,0,.05); }
+  .pin-mata svg { width:22px; height:22px; }
+  .pin-mata .tutup, .pin-mata.lihat .buka { display:none; }
+  .pin-mata.lihat .tutup { display:block; }
 </style>
 </head>
 <body>
@@ -164,7 +174,7 @@
   <div class="login-box">
     <h1>Kiosk Presensi</h1>
     <div class="sub">Masukkan PIN kiosk</div>
-    <input type="password" id="pinInput" inputmode="numeric" placeholder="••••" autocomplete="off">
+    <div class="pin-wrap" style="margin-bottom:14px"><input type="password" id="pinInput" inputmode="numeric" placeholder="••••" autocomplete="off"><button type="button" class="pin-mata" aria-label="Lihat PIN" title="Lihat PIN"><svg class="buka" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="tutup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.8M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg></button></div>
     <button id="btnLogin">Masuk</button>
     <div id="loginErr" class="err"></div>
   </div>
@@ -254,7 +264,7 @@
 <script>
 // ===== KONFIGURASI =====
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 36;
+var VERSI_APP = 37;
 var SYNC_MS = 10000;   // polling 10 detik (antar-tablet sinkron)
 
 var S = {
@@ -900,6 +910,16 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
+
+/* ikon mata di kolom PIN: lihat / sembunyikan */
+Array.prototype.forEach.call(document.querySelectorAll('.pin-mata'), function (b) {
+  b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // fokus tetap di kolom PIN
+  b.addEventListener('click', function () {
+    var i = b.parentNode.querySelector('input'), lihat = i.type === 'password';
+    i.type = lihat ? 'text' : 'password'; b.classList.toggle('lihat', lihat);
+    b.setAttribute('aria-label', lihat ? 'Sembunyikan PIN' : 'Lihat PIN'); b.title = b.getAttribute('aria-label');
+  });
+});
 </script>
 </body>
 </html>

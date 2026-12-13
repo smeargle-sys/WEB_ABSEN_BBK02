@@ -61,7 +61,7 @@ const AX = { KEY: 0, SESI: 1, TGL: 2, ID: 3, NAMA: 4, JK: 5, STATUS: 6, METODE: 
 
 // Naikkan angka ini setiap kali Code.gs diubah. Web app akan memperingatkan jika server masih versi lama
 // (artinya lupa: Deploy -> Kelola deployment -> Edit -> Versi baru).
-const VERSI_SERVER = 36;
+const VERSI_SERVER = 37;
 
 const SENSUS_ID_DEFAULT = '1jgTL5COMzaDnvnnOTL_0DhQOlycHFaSS7HavLhR7IW0'; // file "SENSUS BBK02 Dashboard"
 
@@ -1576,6 +1576,7 @@ Object.assign(API, {
     const u = String(username || '').trim().toLowerCase();
     hp = String(hp || '').trim();
     if (!u || !String(pin || '').trim()) throw new Error('Isi username dan PIN.');
+    if (!/^\d{6}$/.test(String(pin).trim())) throw new Error('PIN harus 6 angka.');
     if (!/^[A-Za-z0-9-]{16,64}$/.test(hp)) throw new Error('Perangkat tidak dikenali. Muat ulang halaman.');
     const cache = CacheService.getScriptCache();
     const kGagal = 'jfail_' + u.slice(0, 40);
