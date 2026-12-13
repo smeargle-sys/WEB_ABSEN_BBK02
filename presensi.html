@@ -83,7 +83,7 @@
   .sesi { display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; }
   .sesi .j { font-size:15px; font-weight:700; }
   .peta-card { padding:0; overflow:hidden; border-radius:16px; }
-  #peta { height:170px; background:#EEF1EE; }
+  #peta { height:250px; background:#EEF1EE; }
   #peta.gagal { display:flex; align-items:center; justify-content:center; color:var(--mut2); font-size:13px; padding:12px; text-align:center; }
   .lok { display:flex; align-items:center; gap:10px; padding:10px 12px; border-top:1px solid var(--bd); }
   .lok .t1 { font-size:14px; font-weight:700; }
@@ -150,11 +150,23 @@
   .st-Hadir { color:var(--ok); background:var(--okbg); } .st-Telat { color:var(--late); background:var(--latebg); } .st-Izin { color:var(--izin); background:var(--izinbg); }
   .st-Alpa { color:var(--alpa); background:var(--alpabg); } .st-X, .st-Belum { color:var(--mut); background:#F3F4F6; }
 
-  /* navigasi bawah */
-  nav { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--bd); display:grid; grid-template-columns:1fr 1fr; padding:6px 12px calc(8px + env(safe-area-inset-bottom)); }
-  nav button { background:none; border:0; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--mut2); font-size:12px; font-weight:600; padding:6px; cursor:pointer; }
-  nav button svg { width:22px; height:22px; }
-  nav button.on { color:var(--navy); font-weight:700; }
+  /* tab menu (atas) */
+  nav { margin:14px 16px 0; background:#fff; border:1.5px solid #D9DEEA; border-radius:99px; padding:4px; display:grid; grid-template-columns:1fr 1fr; gap:4px; box-shadow:0 2px 8px rgba(31,42,90,.06); }
+  nav button { background:none; border:0; border-radius:99px; display:flex; align-items:center; justify-content:center; gap:7px; color:var(--navy); font:inherit; font-size:15px; font-weight:700; padding:10px 8px; cursor:pointer; transition:background .15s, color .15s; }
+  nav button svg { width:18px; height:18px; }
+  nav button.on { background:var(--navy); color:#fff; box-shadow:0 4px 10px rgba(31,42,90,.25); }
+
+  /* peta */
+  .peta-btn { width:38px; height:38px; border-radius:50%; background:#fff; border:0; box-shadow:0 2px 8px rgba(0,0,0,.25); color:var(--navy); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .peta-btn svg { width:20px; height:20px; stroke-width:2.2; }
+  .peta-btn.aktif { color:#2563EB; }
+  .leaflet-touch .leaflet-bar { border:0; box-shadow:0 2px 8px rgba(0,0,0,.25); border-radius:10px; overflow:hidden; }
+  .leaflet-touch .leaflet-bar a { width:34px; height:34px; line-height:34px; color:var(--ink); font-size:20px; }
+  .mq-ikon { background:none; border:0; }
+  .mq-pin { width:34px; height:34px; border-radius:50% 50% 50% 0; transform:rotate(-45deg); background:var(--red); border:2.5px solid #fff; box-shadow:0 3px 8px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  .mq-pin svg { width:17px; height:17px; transform:rotate(45deg); color:#fff; stroke-width:2.2; }
+  .leaflet-tooltip.mq-label { background:#fff; border:0; border-radius:8px; padding:3px 9px; font-size:12px; font-weight:800; color:var(--red2); box-shadow:0 2px 8px rgba(0,0,0,.25); white-space:nowrap; }
+  .leaflet-tooltip.mq-label::before { display:none; }
 
   #toast { position:fixed; left:50%; top:calc(12px + env(safe-area-inset-top)); transform:translateX(-50%); max-width:90%; padding:10px 16px; border-radius:12px; font-size:14px; font-weight:600;
            color:#fff; background:#111827; box-shadow:0 8px 24px rgba(0,0,0,.2); z-index:9999; display:none; text-align:center; }
@@ -299,6 +311,8 @@
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4M13.5 6.5l4 4"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-mosque" viewBox="0 0 24 24"><path d="M12 3c-2.5 2.2-5 3.6-5 6.5V10h10v-.5C17 6.6 14.5 5.2 12 3zM5 21V12h14v9M10 21v-4a2 2 0 0 1 4 0v4M3 21h18M12 1.5V3"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 11V7a4 4 0 1 1 8 0v4"/></symbol>
@@ -312,7 +326,7 @@
  * Lokasi HP dicek di SERVER terhadap area poligon; pengecekan di HP hanya untuk tampilan.
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 33;
+var VERSI_APP = 34;
 var K_TOKEN = 'presensi_token', K_HP = 'presensi_hp', K_USER = 'presensi_user';
 var ST = { token: null, info: null, akun: null, rekap: null, bulan: '', view: 'home', pos: null, posErr: null, watch: null, hadirBusy: false, alasan: '', infoT: null };
 
@@ -382,6 +396,7 @@ function tampil(v) {
   ST.view = v;
   ['Masuk', 'Pin', 'Home', 'Izin', 'Rekap'].forEach(function (k) { show($('v' + k), k.toLowerCase() === v); });
   show($('nav'), v === 'home' || v === 'rekap');
+  if (v === 'home' || v === 'rekap') { var sec = $(v === 'home' ? 'vHome' : 'vRekap'); sec.insertBefore($('nav'), sec.querySelector('main')); }
   Array.prototype.forEach.call($('nav').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
   if (v === 'home') { mulaiLokasi(); setTimeout(petaUkur, 50); } else hentiLokasi();
   window.scrollTo(0, 0);
@@ -435,10 +450,14 @@ $('fPin').onsubmit = function (ev) {
 
 /* ---------- info & beranda ---------- */
 function cekVersi(v) {
-  if (v && v > VERSI_APP && !sessionStorage.getItem('presensi_reload_' + v)) {
-    sessionStorage.setItem('presensi_reload_' + v, '1');
-    location.replace(location.pathname + '?v=' + v);
-  }
+  // GitHub Pages bisa terlambat ±1 menit dari server: bila setelah muat ulang masih versi lama, coba lagi (maks 5x, jeda 45 dtk)
+  if (!v || v <= VERSI_APP) return;
+  var k = 'presensi_reload_' + v, c = {};
+  try { c = JSON.parse(sessionStorage.getItem(k) || '{}') || {}; } catch (e) {}
+  var n = c.n || 0;
+  if (n >= 5 || (c.t && Date.now() - c.t < 45000)) return;
+  sessionStorage.setItem(k, JSON.stringify({ n: n + 1, t: Date.now() }));
+  location.replace(location.pathname + '?v=' + v + '.' + (n + 1));
 }
 /* Segarkan status di beranda: tiap 20 dtk bila hari ini ada jadwal tapi sesi belum dibuka, selain itu tiap 60 dtk.
    Dicek tiap 5 dtk (murah, tanpa panggilan server) agar berlaku juga setelah login/keluar-masuk tanpa memuat ulang halaman. */
@@ -579,7 +598,7 @@ function renderLokasi() {
 }
 
 /* ---------- peta (Leaflet + OpenStreetMap) ---------- */
-var PETA = { map: null, poly: null, me: null, acc: null, kunci: '', lebar: 0, tinggi: 0, tungguL: 0 };
+var PETA = { map: null, poly: null, me: null, acc: null, mq: null, kunci: '', lebar: 0, tinggi: 0, tungguL: 0, manual: false, fitting: false };
 /* Peta HANYA dibuat saat kotaknya sudah tampil & berukuran (peta yang dibuat di halaman tersembunyi salah menghitung zoom/posisi).
    Setiap ukuran kotak berubah (halaman tampil, HP diputar, keyboard), peta diukur ulang & difokuskan lagi ke area masjid. */
 function petaArea() {
@@ -599,10 +618,19 @@ function petaArea() {
   }
   if (!PETA.map) {
     el.className = ''; el.textContent = '';
-    PETA.map = L.map(el, { zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomSnap: 0.25 });
-    // zoom 20 = perbesaran dari gambar zoom 19 (batas OSM) agar area masjid yang kecil tetap memenuhi kotak peta
+    // peta bisa digeser & di-zoom; setelah digeser jamaah, fokus otomatis berhenti sampai tombol "posisi" ditekan
+    PETA.map = L.map(el, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, boxZoom: false, keyboard: false, zoomSnap: 0.25, minZoom: 12 });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, maxNativeZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(PETA.map);
     PETA.map.attributionControl.setPrefix(false);
+    L.control.zoom({ position: 'topleft', zoomInTitle: 'Perbesar', zoomOutTitle: 'Perkecil' }).addTo(PETA.map);
+    var Fokus = L.Control.extend({ options: { position: 'topright' }, onAdd: function () {
+      var b = L.DomUtil.create('button', 'peta-btn aktif'); b.type = 'button'; b.title = 'Fokus ke masjid & posisi saya'; b.setAttribute('aria-label', b.title);
+      b.innerHTML = '<svg class="ic"><use href="#i-locate"/></svg>'; PETA.btnFokus = b;
+      L.DomEvent.disableClickPropagation(b);
+      L.DomEvent.on(b, 'click', function () { PETA.manual = false; b.classList.add('aktif'); petaFit(); });
+      return b; } });
+    new Fokus().addTo(PETA.map);
+    PETA.map.on('dragstart zoomstart', function () { if (!PETA.fitting) { PETA.manual = true; if (PETA.btnFokus) PETA.btnFokus.classList.remove('aktif'); } });
     PETA.lebar = el.offsetWidth; PETA.tinggi = el.offsetHeight;
   }
   var kunci = JSON.stringify(titik);
@@ -610,19 +638,33 @@ function petaArea() {
     PETA.kunci = kunci;
     if (PETA.poly) PETA.poly.remove();
     PETA.poly = L.polygon(titik, { color: '#ED0226', weight: 2.5, fillColor: '#ED0226', fillOpacity: 0.12, interactive: false }).addTo(PETA.map);
+    if (PETA.mq) { PETA.mq.remove(); PETA.mq = null; }
+  }
+  var nama = (r.area && r.area.nama) || 'Area masjid';
+  if (!PETA.mq) {
+    var bb = PETA.poly.getBounds();   // pin di tepi atas area, agar titik biru posisi jamaah di dalam area tidak tertutup
+    PETA.mq = L.marker([bb.getNorth(), bb.getCenter().lng], { interactive: false, keyboard: false, zIndexOffset: -100,
+      icon: L.divIcon({ className: 'mq-ikon', html: '<div class="mq-pin"><svg class="ic"><use href="#i-mosque"/></svg></div>', iconSize: [34, 34], iconAnchor: [17, 44] }) }).addTo(PETA.map);
+    PETA.mqNama = '';
+  }
+  if (PETA.mqNama !== nama) {
+    PETA.mqNama = nama; PETA.mq.unbindTooltip();
+    PETA.mq.bindTooltip(nama, { permanent: true, direction: 'right', offset: [16, -26], className: 'mq-label' });
   }
   petaPosisi(true);   // posisi yang sudah terbaca sebelum peta siap langsung digambar
   petaFit();
 }
-/** Fokus: area masjid (+ posisi jamaah bila tidak jauh). Jamaah jauh (>300 m) -> tampilkan area saja agar tetap jelas. */
-function petaFit() {
-  if (!PETA.map || !PETA.poly) return;
+/** Fokus: area masjid (+ posisi jamaah bila tidak jauh). Jamaah jauh (>300 m) -> tampilkan area saja agar tetap jelas.
+    Zoom maks 18 agar nama jalan & lingkungan sekitar masjid tetap terbaca. Tidak dijalankan bila jamaah sedang menggeser peta. */
+function petaFit(paksa) {
+  if (!PETA.map || !PETA.poly || (PETA.manual && !paksa)) return;
   var b = L.latLngBounds(PETA.poly.getLatLngs()[0]);
   if (ST.pos) {
     var g = jarakKeArea(ST.pos.lat, ST.pos.lng, ST.info.area.titik);
     if (g.jarak <= 300) b.extend([ST.pos.lat, ST.pos.lng]);
   }
-  PETA.map.fitBounds(b, { padding: [26, 26], maxZoom: 20, animate: false });
+  PETA.fitting = true;
+  try { PETA.map.fitBounds(b, { padding: [40, 40], maxZoom: 18, animate: false }); } finally { PETA.fitting = false; }
 }
 function petaPosisi(tanpaFit) {
   if (!PETA.map || !ST.pos) return;
@@ -631,7 +673,7 @@ function petaPosisi(tanpaFit) {
     PETA.acc = L.circle(ll, { radius: rad, color: '#2563EB', weight: 1, fillColor: '#2563EB', fillOpacity: 0.14, interactive: false }).addTo(PETA.map);
     PETA.me = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2.5, fillColor: '#2563EB', fillOpacity: 1, interactive: false }).addTo(PETA.map);
   } else { PETA.me.setLatLng(ll); PETA.acc.setLatLng(ll).setRadius(rad); }
-  if (!tanpaFit) petaFit();   // peta tidak bisa digeser, jadi selalu ikut fokus ulang (area + posisi terbaru)
+  if (!tanpaFit) petaFit();   // ikut fokus ulang (area + posisi terbaru), kecuali jamaah sedang menggeser peta
 }
 function petaUkur() {
   var el = $('peta');

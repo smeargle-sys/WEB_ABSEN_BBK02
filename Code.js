@@ -61,7 +61,7 @@ const AX = { KEY: 0, SESI: 1, TGL: 2, ID: 3, NAMA: 4, JK: 5, STATUS: 6, METODE: 
 
 // Naikkan angka ini setiap kali Code.gs diubah. Web app akan memperingatkan jika server masih versi lama
 // (artinya lupa: Deploy -> Kelola deployment -> Edit -> Versi baru).
-const VERSI_SERVER = 33;
+const VERSI_SERVER = 34;
 
 const SENSUS_ID_DEFAULT = '1jgTL5COMzaDnvnnOTL_0DhQOlycHFaSS7HavLhR7IW0'; // file "SENSUS BBK02 Dashboard"
 
@@ -81,6 +81,7 @@ const DEFAULT_SET = [
   ['Izin Dihitung Hadir', 'TIDAK', 'TIDAK = izin tercatat & dihitung sebagai sesi wajib (mengurangi %). YA = izin dianggap hadir'],
   ['Presensi Mandiri', 'TIDAK', 'YA = jamaah bisa absen sendiri dari HP (halaman presensi.html) bila berada di dalam Area Presensi. Diatur dari aplikasi admin → Presensi Mandiri'],
   ['Area Presensi', '', 'Titik-titik sudut area presensi (lintang,bujur; dipisah titik koma). Diatur dari aplikasi admin → Presensi Mandiri → Atur area — jangan diubah manual'],
+  ['Nama Lokasi Presensi', '', 'Nama masjid/tempat yang tampil sebagai penanda di peta HP jamaah. Diatur dari aplikasi admin → Presensi Mandiri → Area presensi'],
   ['Toleransi GPS (m)', 20, 'Posisi HP yang terbaca sampai sejauh ini DI LUAR garis area tetap dianggap di dalam (GPS HP biasanya meleset 5–30 m, terutama di dalam gedung)'],
   ['Batas Akurasi GPS (m)', 100, 'Jika GPS HP melaporkan akurasi lebih buruk dari angka ini, jamaah diminta mencoba lagi (bukan langsung ditolak)'],
   ['Daftar Keterangan Sesi', 'Pengajian rutin, Pengajian Lansia, Pengajian Remaja, ASAD', 'Pilihan keterangan sesi, pisahkan dengan koma. Pilihan PERTAMA dipakai untuk sesi yang dibuka otomatis. Muncul sebagai dropdown di aplikasi & tab Sesi'],
@@ -239,6 +240,7 @@ function bacaSettings_() {
       .split(/[,;]/).map(x => x.trim().toLowerCase()).filter(Boolean),
     mandiri: isYa_(map['Presensi Mandiri']),
     area: parseArea_(map['Area Presensi']),
+    namaLokasi: String(map['Nama Lokasi Presensi'] || '').trim().slice(0, 60),
     toleransi: Math.max(0, Math.min(500, num(map['Toleransi GPS (m)'], 20))),
     batasAkurasi: Math.max(10, Math.min(5000, num(map['Batas Akurasi GPS (m)'], 100))),
     seringTelat: (function () { let v = num(map['Batas Sering Terlambat (%)'], 50); if (v > 0 && v <= 1) v *= 100; return v; })(),
@@ -1504,10 +1506,10 @@ Object.assign(API, {
         return { id: j.id, nama: j.nama, lengkap: j.lengkap, jk: j.jk,
           akun: a ? { username: a.user, aktif: a.aktif, ganti: a.ganti, hp: !!a.hp, login: a.login } : null };
       });
-    return { mandiri: set.mandiri, titik: set.area, toleransi: set.toleransi, batasAkurasi: set.batasAkurasi, luas: luasArea_(set.area),
+    return { mandiri: set.mandiri, titik: set.area, namaLokasi: set.namaLokasi, toleransi: set.toleransi, batasAkurasi: set.batasAkurasi, luas: luasArea_(set.area),
       daftar: daftar, kelompok: set.namaKelompok };
   },
-  simpanAreaPresensi: function (token, titik, toleransi, mandiri) {
+  simpanAreaPresensi: function (token, titik, toleransi, mandiri, namaLokasi) {
     const p = adminSaja_(token);
     const t = (Array.isArray(titik) ? titik : []).map(x => [Number(x && x[0]), Number(x && x[1])])
       .filter(x => isFinite(x[0]) && isFinite(x[1]) && Math.abs(x[0]) <= 90 && Math.abs(x[1]) <= 180);
@@ -1516,16 +1518,18 @@ Object.assign(API, {
     const tol = Math.round(Number(toleransi));
     if (!isFinite(tol) || tol < 0 || tol > 500) throw new Error('Toleransi GPS harus 0–500 meter.');
     if (mandiri && !t.length) throw new Error('Gambar area presensi dulu sebelum mengaktifkan presensi mandiri.');
+    const nama = namaLokasi == null ? null : String(namaLokasi).replace(/\s+/g, ' ').trim().slice(0, 60);   // null = tidak diubah
     const luas = luasArea_(t);
     if (t.length && luas > 200000) throw new Error('Area terlalu luas (' + luas.toLocaleString('id-ID') + ' m²). Periksa titik-titiknya.');
     withLock_(() => {
       setPengaturan_('Area Presensi', teksArea_(t), DEFAULT_SET.find(r => r[0] === 'Area Presensi')[2], true);
       setPengaturan_('Toleransi GPS (m)', tol, DEFAULT_SET.find(r => r[0] === 'Toleransi GPS (m)')[2]);
+      if (nama !== null) setPengaturan_('Nama Lokasi Presensi', nama, DEFAULT_SET.find(r => r[0] === 'Nama Lokasi Presensi')[2], true);
       setPengaturan_('Presensi Mandiri', mandiri ? 'YA' : 'TIDAK', DEFAULT_SET.find(r => r[0] === 'Presensi Mandiri')[2]);
       if (!adaPengaturan_('Batas Akurasi GPS (m)')) setPengaturan_('Batas Akurasi GPS (m)', 100, DEFAULT_SET.find(r => r[0] === 'Batas Akurasi GPS (m)')[2]);
     });
     log_('Atur area presensi', p.nama + ': ' + t.length + ' titik · ±' + luas + ' m² · toleransi ' + tol + ' m · mandiri ' + (mandiri ? 'AKTIF' : 'nonaktif'));
-    return { titik: t, toleransi: tol, mandiri: !!mandiri, luas: luas };
+    return { titik: t, toleransi: tol, mandiri: !!mandiri, luas: luas, namaLokasi: nama !== null ? nama : getSettings_().namaLokasi };
   },
   buatAkunJamaah: function (token, jamaahId, username) {
     const p = adminSaja_(token);
@@ -1629,7 +1633,7 @@ Object.assign(API, {
       sesi: s ? { id: s.id, tanggal: s.tanggal, hari: s.hari || hariDari_(s.tanggal), ket: s.ket, status: s.status, tutup: s.tutup || '' } : null,
       saya: saya,
       jadwal: { jamBuka: set.jamBuka, jamTutup: set.jamTutup, batasTepat: set.batasTepat, berikut: s ? null : sesiBerikut_(set) },
-      area: { titik: set.area, toleransi: set.toleransi, batasAkurasi: set.batasAkurasi },
+      area: { titik: set.area, nama: set.namaLokasi, toleransi: set.toleransi, batasAkurasi: set.batasAkurasi },
       hadirBoleh: buka && set.mandiri && set.area.length >= 3, izinBoleh: izinBoleh && set.mandiri,
     };
   },

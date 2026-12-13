@@ -43,7 +43,7 @@
   main { max-width:640px; margin:0 auto; padding:12px 12px calc(env(safe-area-inset-bottom) + 20px); }
   .card { background:#fff; border:1px solid var(--bd); border-radius:14px; padding:12px; margin-bottom:12px; }
   label.l { font-size:12px; color:var(--mut); display:block; margin-bottom:4px; }
-  select, input[type=text], input[type=password] { width:100%; font-size:16px; padding:10px 12px; border:1px solid #CBD5E1; border-radius:10px; background:#fff; color:var(--ink); font-family:inherit; }
+  select, input[type=text], input[type=password], input[type=number] { width:100%; font-size:16px; padding:10px 12px; border:1px solid #CBD5E1; border-radius:10px; background:#fff; color:var(--ink); font-family:inherit; }
   select:focus, input:focus { outline:2px solid var(--navyl); border-color:var(--navy2); }
   button { font-family:inherit; font-size:15px; border:0; border-radius:10px; padding:10px 14px; cursor:pointer; font-weight:600; }
   .btn { background:var(--navy); color:#fff; display:inline-flex; align-items:center; justify-content:center; gap:7px; }
@@ -608,6 +608,8 @@
           <button class="btn2" id="mdUndo"><span data-ic="undo" class="ic-s"></span>Hapus terakhir</button>
         </div>
         <button class="btn2 btn-w" id="mdHapusSemua" style="margin-top:8px"><span data-ic="x" class="ic-s"></span>Hapus semua titik</button>
+        <label class="l" for="mdNama" style="margin-top:14px;display:block">Nama masjid / lokasi (tampil di peta HP jamaah)</label>
+        <input type="text" id="mdNama" maxlength="60" placeholder="Mis. Masjid Al-Ikhlas" autocomplete="off">
         <label class="l" for="mdTol" style="margin-top:14px;display:block">Toleransi GPS dari tepi area (meter)</label>
         <div class="md-tol"><input type="number" id="mdTol" min="0" max="500" step="5" inputmode="numeric"><span class="muted">Posisi HP yang terbaca sampai sejauh ini di luar garis tetap dianggap di dalam. GPS HP biasanya meleset 5–30 m. Disarankan <b>20 m</b>.</span></div>
         <button class="btn btn-w" id="mdSimpan" style="margin-top:12px"><span data-ic="check" class="ic-s"></span>Simpan area</button>
@@ -685,7 +687,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 33;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 34;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -2244,7 +2246,7 @@ function bukaMandiri() {
   stopLive();
   denganProgres('Memuat presensi mandiri...', function () { return call('mandiriAdmin', S.token); }).then(function (r) {
     MD.data = r; MD.titik = r.titik.map(function (t) { return t.slice(); }); MD.ubah = false;
-    $('mdTol').value = r.toleransi;
+    $('mdTol').value = r.toleransi; $('mdNama').value = r.namaLokasi || '';
     show($('vAbsen'), false); show($('vMandiri'), true);
     history.pushState({ v: 'mandiri' }, '', '#mandiri'); window.scrollTo(0, 0);
     renderMandiri(); gantiTabMd(MD.tab);
@@ -2496,13 +2498,14 @@ $('mdPosisi').onclick = function () {
   { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
 };
 $('mdTol').addEventListener('input', function () { MD.ubah = true; ringkasArea(); });
+$('mdNama').addEventListener('input', function () { MD.ubah = true; });
 $('mdSimpan').onclick = function () {
   var d = MD.data, tol = Number($('mdTol').value);
   if (MD.titik.length && MD.titik.length < 3) { toast('Area minimal 3 titik.', 'err'); return; }
   if (!isFinite(tol) || tol < 0 || tol > 500) { toast('Toleransi GPS 0–500 meter.', 'err'); return; }
   var aktif = d.mandiri && MD.titik.length >= 3;
-  denganProgres('Menyimpan area...', function () { return call('simpanAreaPresensi', S.token, MD.titik, tol, aktif); }).then(function (r) {
-    d.titik = r.titik; d.toleransi = r.toleransi; d.mandiri = r.mandiri; d.luas = r.luas; MD.titik = r.titik.map(function (t) { return t.slice(); }); MD.ubah = false;
+  denganProgres('Menyimpan area...', function () { return call('simpanAreaPresensi', S.token, MD.titik, tol, aktif, $('mdNama').value); }).then(function (r) {
+    d.namaLokasi = r.namaLokasi; $('mdNama').value = r.namaLokasi || ''; d.titik = r.titik; d.toleransi = r.toleransi; d.mandiri = r.mandiri; d.luas = r.luas; MD.titik = r.titik.map(function (t) { return t.slice(); }); MD.ubah = false;
     renderMandiri(); gambarArea();
     toast(r.titik.length ? 'Area tersimpan' + (r.mandiri ? '' : ' — aktifkan presensi mandiri di atas') : 'Area dihapus', 'ok', 3500);
   }).catch(function (e) { toast(e.message, 'err', 4500); });

@@ -1,6 +1,6 @@
 # Panduan Pengurus — Absensi Pengajian BBK02
 
-Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **33**.
+Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **34**.
 
 > **Lebih suka melihat tampilan langsung?** Buka **tutorial interaktif** bergambar (langkah demi langkah, tombol ditandai):
 > https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html
@@ -154,7 +154,7 @@ Jamaah yang punya akun bisa absen sendiri dari HP-nya: **tap HADIR sekali** saat
 
 **Menyiapkan (admin) — Menu Admin → Presensi Mandiri (HP jamaah)**
 1. Tab **Area presensi**: tap peta untuk menaruh titik sudut area secara berurutan mengelilingi masjid (halaman & parkir). Bisa juga berjalan ke tiap sudut lalu tap **Posisi saya**. Titik bisa digeser; tap titik untuk menghapusnya. Tombol **Satelit** membantu melihat batas lahan.
-2. Isi **Toleransi GPS** (bawaan **20 m**), lalu **Simpan area**.
+2. Isi **nama masjid** (tampil sebagai pin di peta HP jamaah) dan **Toleransi GPS** (bawaan **20 m**), lalu **Simpan area**.
 3. Centang **Aktifkan presensi mandiri**.
 4. Tab **Akun jamaah**: tap nama jamaah → periksa username (boleh diubah) → **Buat akun & PIN**. PIN awal **hanya tampil sekali** → tap **Kirim ke WhatsApp jamaah**.
 5. Bagikan link halaman jamaah (tombol **Salin link** / **Kirim ke grup**).
@@ -163,7 +163,7 @@ Jamaah yang punya akun bisa absen sendiri dari HP-nya: **tap HADIR sekali** saat
 
 **Jamaah**
 1. Buka link, masuk dengan **username & PIN dari pengurus**, lalu buat **PIN baru** (6 angka, bukan berurutan/sama semua).
-2. Izinkan akses **lokasi**. Di area masjid, tombol **HADIR** aktif → tap sekali → *Hadir tercatat* (terlambat dihitung sama seperti scan).
+2. Izinkan akses **lokasi**. Peta menampilkan area & nama masjid, jalan sekitar, dan posisi jamaah (bisa digeser/di-zoom; tombol fokus mengembalikan tampilan). Di area masjid, tombol **HADIR** aktif → tap sekali → *Hadir tercatat* (terlambat dihitung sama seperti scan).
 3. Tidak bisa hadir? **Ajukan izin** dengan alasan — hanya untuk sesi **hari ini**. Izin yang dikirim sebelum sesi dibuka diterapkan otomatis saat sesi dibuka. Ternyata bisa datang? Tap **Hadir** di area masjid; status berubah menjadi Hadir.
 4. **Rekap saya** menampilkan % kehadiran per bulan (bulan berjalan lebih dulu) dan status tiap sesi.
 5. Login bertahan **24 jam**.
