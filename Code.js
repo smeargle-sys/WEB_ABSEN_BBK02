@@ -39,6 +39,8 @@ const SH = {
   DASH: 'Dashboard_Absensi',
   LOG: 'Log',
   ARSIP: 'Arsip_',   // satu tab per tahun: Arsip_2026, Arsip_2027, ...
+  AKUN: 'Akun Jamaah',   // akun presensi mandiri (username + PIN terenkripsi + HP terdaftar)
+  IZIN: 'Izin Jamaah',   // izin yang diajukan jamaah dari HP (beserta alasan)
 };
 const ST = { H: 'Hadir', I: 'Izin', A: 'Alpa', X: 'Dikecualikan' };
 const SESI_BUKA = 'Terbuka';
@@ -59,7 +61,7 @@ const AX = { KEY: 0, SESI: 1, TGL: 2, ID: 3, NAMA: 4, JK: 5, STATUS: 6, METODE: 
 
 // Naikkan angka ini setiap kali Code.gs diubah. Web app akan memperingatkan jika server masih versi lama
 // (artinya lupa: Deploy -> Kelola deployment -> Edit -> Versi baru).
-const VERSI_SERVER = 29;
+const VERSI_SERVER = 30;
 
 const SENSUS_ID_DEFAULT = '1jgTL5COMzaDnvnnOTL_0DhQOlycHFaSS7HavLhR7IW0'; // file "SENSUS BBK02 Dashboard"
 
@@ -77,6 +79,10 @@ const DEFAULT_SET = [
   ['Keterangan Wajib Susulan', 'Penyampaian Tex', 'Sesi dengan keterangan ini mewajibkan jamaah yang ALPA atau IZIN mengikuti susulan (dicatat admin di menu Susulan). Pisahkan dengan koma bila lebih dari satu'],
   ['Batas Alpa Beruntun', 3, 'Label "pernah alpa N× berturut-turut" (aplikasi admin) & sorotan merah (tab Dashboard) muncul jika rangkaian alpa berturut-turut TERPANJANG jamaah dalam periode mencapai angka ini (jumlah sesi)'],
   ['Izin Dihitung Hadir', 'TIDAK', 'TIDAK = izin tercatat & dihitung sebagai sesi wajib (mengurangi %). YA = izin dianggap hadir'],
+  ['Presensi Mandiri', 'TIDAK', 'YA = jamaah bisa absen sendiri dari HP (halaman presensi.html) bila berada di dalam Area Presensi. Diatur dari aplikasi admin → Presensi Mandiri'],
+  ['Area Presensi', '', 'Titik-titik sudut area presensi (lintang,bujur; dipisah titik koma). Diatur dari aplikasi admin → Presensi Mandiri → Atur area — jangan diubah manual'],
+  ['Toleransi GPS (m)', 20, 'Posisi HP yang terbaca sampai sejauh ini DI LUAR garis area tetap dianggap di dalam (GPS HP biasanya meleset 5–30 m, terutama di dalam gedung)'],
+  ['Batas Akurasi GPS (m)', 100, 'Jika GPS HP melaporkan akurasi lebih buruk dari angka ini, jamaah diminta mencoba lagi (bukan langsung ditolak)'],
   ['Daftar Keterangan Sesi', 'Pengajian rutin, Pengajian Lansia, Pengajian Remaja, ASAD', 'Pilihan keterangan sesi, pisahkan dengan koma. Pilihan PERTAMA dipakai untuk sesi yang dibuka otomatis. Muncul sebagai dropdown di aplikasi & tab Sesi'],
 ];
 
@@ -231,6 +237,10 @@ function bacaSettings_() {
     alpaBeruntun: Math.max(1, Math.round(num(map['Batas Alpa Beruntun'], 3))),
     ketSusulan: String(map.hasOwnProperty('Keterangan Wajib Susulan') ? map['Keterangan Wajib Susulan'] : 'Penyampaian Tex')
       .split(/[,;]/).map(x => x.trim().toLowerCase()).filter(Boolean),
+    mandiri: isYa_(map['Presensi Mandiri']),
+    area: parseArea_(map['Area Presensi']),
+    toleransi: Math.max(0, Math.min(500, num(map['Toleransi GPS (m)'], 20))),
+    batasAkurasi: Math.max(10, Math.min(5000, num(map['Batas Akurasi GPS (m)'], 100))),
     seringTelat: (function () { let v = num(map['Batas Sering Terlambat (%)'], 50); if (v > 0 && v <= 1) v *= 100; return v; })(),
   };
 }
@@ -484,8 +494,10 @@ function bukaSesi_(tanggal, ket, oleh) {
   const row = [id, tanggal, hariDari_(tanggal), ket || ketDefault_(), SESI_BUKA, oleh || '', new Date(), ''];
   sh.appendRow(row);
   lupakan_('sesi');
-  return { row: sh.getLastRow(), id: id, tanggal: tanggal, hari: row[2], ket: String(row[3]).replace(/^'/, ''), status: SESI_BUKA,
+  const sesi = { row: sh.getLastRow(), id: id, tanggal: tanggal, hari: row[2], ket: String(row[3]).replace(/^'/, ''), status: SESI_BUKA,
     oleh: row[5], buka: fmt_(row[6], 'HH:mm'), tutup: '' };
+  try { terapkanIzinTertunda_(sesi); } catch (e) { log_('Izin tertunda gagal diterapkan', sesi.id + ': ' + e.message); }   // izin dari HP jamaah sebelum sesi dibuka
+  return sesi;
 }
 
 /**
@@ -751,7 +763,7 @@ function getAbsenSesi_(sesiId) {
 function hapusCacheAbsen_(sesiId) { CacheService.getScriptCache().remove(absenKey_(sesiId)); }
 
 /** changes: [{id, status: 'Hadir'|'Izin'|'' , metode: 'Scan QR'|'Foto QR'|'Ketik ID'|'Manual'}] */
-const METODE_VALID = ['Scan QR', 'Foto QR', 'Ketik ID', 'Manual', 'Mandiri (Kamera)', 'Mandiri (Reader)'];
+const METODE_VALID = ['Scan QR', 'Foto QR', 'Ketik ID', 'Manual', 'Mandiri (Kamera)', 'Mandiri (Reader)', 'Mandiri (HP)'];
 function simpanAbsen_(sesi, changes, petugas) {
   const sh = sheet_(SH.ABSEN);
   const master = indexBy_(getMaster_(), 'id');
@@ -1164,6 +1176,527 @@ const API = {
     return { ver: VERSI_SERVER, verData: snap.ver, status: s.status, hadir: hadir, sudah: sudah };
   },
 };
+
+// =====================================================================
+// PRESENSI MANDIRI — jamaah absen sendiri dari HP (halaman presensi.html)
+//  - Akun: tab "Akun Jamaah" (username bebas dari admin + PIN 6 angka; PIN disimpan terenkripsi/hash).
+//    Login pertama wajib ganti PIN. 1 akun = 1 HP (HP pertama yang login terdaftar; admin bisa "Reset HP").
+//  - Token login 24 jam DITANDATANGANI (HMAC) — tidak disimpan di cache (batas cache Apps Script 6 jam).
+//    Token ikut batal bila PIN diganti/di-reset, HP di-reset, atau akun dinonaktifkan (kolom Rev).
+//  - Hadir hanya bila posisi HP di dalam poligon "Area Presensi" (+ toleransi GPS). Dicek DI SERVER.
+//    Yang dicatat hanya akurasi GPS (di kolom Petugas), bukan koordinat jamaah.
+//  - Izin dengan alasan, hanya untuk sesi hari ini (sebelum sesi dibuka = tertunda, diterapkan saat sesi dibuka).
+// =====================================================================
+const HDR_AKUN = ['ID Jamaah', 'Nama', 'Username', 'PIN (terenkripsi)', 'Aktif', 'Wajib Ganti PIN', 'ID Perangkat', 'Rev', 'Login Terakhir', 'Dibuat'];
+const AK = { ID: 0, NAMA: 1, USER: 2, HASH: 3, AKTIF: 4, GANTI: 5, HP: 6, REV: 7, LOGIN: 8, DIBUAT: 9 };
+const HDR_IZIN = ['Waktu', 'Tanggal', 'ID_Sesi', 'ID Jamaah', 'Nama', 'JK', 'Alasan', 'Status'];
+const IZ_TERCATAT = 'Tercatat', IZ_TUNGGU = 'Menunggu sesi dibuka';
+const JTOKEN_TTL_MS = 24 * 3600 * 1000;
+const AKUN_CACHE_KEY = 'akun_jamaah_v1';
+const JPIN_MAKS_GAGAL_USER = 5;     // per username per 15 menit
+const JPIN_MAKS_GAGAL_ALL = 60;     // seluruh akun jamaah per 15 menit
+const PETUGAS_HP = 'HP jamaah';     // kolom Petugas untuk catatan dari HP jamaah
+
+/** "lat,lng; lat,lng; ..." -> [[lat,lng], ...] (minimal 3 titik valid, jika tidak -> []) */
+function parseArea_(v) {
+  const out = [];
+  String(v == null ? '' : v).split(/[;\n]/).forEach(p => {
+    const m = p.trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+    if (!m) return;
+    const lat = Number(m[1]), lng = Number(m[2]);
+    if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) out.push([lat, lng]);
+  });
+  return out.length >= 3 ? out : [];
+}
+function teksArea_(titik) { return titik.map(t => t[0].toFixed(6) + ',' + t[1].toFixed(6)).join('; '); }
+
+/**
+ * Posisi (lat,lng) terhadap poligon: {dalam, jarak} — jarak (meter) ke tepi area bila di luar (0 bila di dalam).
+ * Proyeksi datar lokal (sangat akurat untuk area seukuran masjid).
+ */
+function jarakKeArea_(lat, lng, titik) {
+  const k = Math.PI / 180, R = 6371008.8, cos = Math.cos(lat * k);
+  const P = titik.map(t => [(t[1] - lng) * k * R * cos, (t[0] - lat) * k * R]);   // relatif terhadap posisi HP (0,0)
+  let dalam = false, min = Infinity;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const a = P[i], b = P[j];
+    if ((a[1] > 0) !== (b[1] > 0) && a[0] + (0 - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) > 0) dalam = !dalam;
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / L)) : 0;
+    const x = a[0] + t * dx, y = a[1] + t * dy;
+    min = Math.min(min, Math.sqrt(x * x + y * y));
+  }
+  return { dalam: dalam, jarak: dalam ? 0 : Math.round(min) };
+}
+/** Luas poligon (m²), untuk info admin. */
+function luasArea_(titik) {
+  if (titik.length < 3) return 0;
+  const k = Math.PI / 180, R = 6371008.8, lat0 = titik[0][0], cos = Math.cos(lat0 * k);
+  const P = titik.map(t => [(t[1] - titik[0][1]) * k * R * cos, (t[0] - lat0) * k * R]);
+  let a = 0;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]);
+  return Math.round(Math.abs(a / 2));
+}
+
+function adaPengaturan_(nama) {
+  const sh = sheet_(SH.SET), lr = sh.getLastRow();
+  return lr >= 2 && sh.getRange(2, 1, lr - 1, 1).getValues().some(r => String(r[0]).trim() === nama);
+}
+/** Tulis satu baris Pengaturan (tambah bila belum ada). */
+function setPengaturan_(nama, nilai, ket, teks) {
+  const sh = sheet_(SH.SET);
+  const lr = sh.getLastRow();
+  const keys = lr >= 2 ? sh.getRange(2, 1, lr - 1, 1).getValues().map(r => String(r[0]).trim()) : [];
+  let row = keys.indexOf(nama) + 2;
+  if (row < 2) { row = lr + 1; sh.getRange(row, 1, 1, 3).setValues([[nama, '', ket || '']]); sh.getRange(row, 2).setBackground('#fff8e1'); }
+  const c = sh.getRange(row, 2);
+  if (teks) c.setNumberFormat('@');
+  c.setValue(nilai);
+  lupakan_('set');
+}
+
+// ---------- akun ----------
+function sheetAkun_() {
+  let sh = ss_().getSheetByName(SH.AKUN);
+  if (!sh) {
+    sh = ensureSheet_(SH.AKUN, HDR_AKUN);
+    sh.getRange('A:C').setNumberFormat('@');
+    sh.getRange('G:G').setNumberFormat('@');
+    sh.setColumnWidth(4, 90); sh.setColumnWidth(7, 90);
+    sh.getRange(1, AK.HASH + 1).setNote('Dibuat otomatis. PIN asli tidak disimpan. Untuk mengganti PIN gunakan aplikasi admin → Presensi Mandiri → Reset PIN.');
+    sh.getRange(2, AK.AKTIF + 1, sh.getMaxRows() - 1, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Ya', 'Tidak'], true).build());
+  }
+  return sh;
+}
+function bacaAkun_() {
+  const sh = ss_().getSheetByName(SH.AKUN);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, HDR_AKUN.length).getValues().map((r, i) => ({
+    row: i + 2,
+    id: String(r[AK.ID] || '').trim().toUpperCase(),
+    nama: String(r[AK.NAMA] || ''),
+    user: String(r[AK.USER] || '').trim().toLowerCase(),
+    hash: String(r[AK.HASH] || ''),
+    aktif: !/^(tidak|no|n|false)$/i.test(String(r[AK.AKTIF]).trim()),
+    ganti: isYa_(r[AK.GANTI]),
+    hp: String(r[AK.HP] || '').trim(),
+    rev: Number(r[AK.REV]) || 0,
+    login: r[AK.LOGIN] instanceof Date ? fmt_(r[AK.LOGIN], 'yyyy-MM-dd HH:mm') : String(r[AK.LOGIN] || ''),
+  })).filter(a => a.id && a.user);
+}
+/** Akun dari cache (10 menit) — dipakai di setiap permintaan jamaah. Ditulis ulang setiap ada perubahan akun. */
+function getAkun_() {
+  return memo_('akun', () => {
+    const cache = CacheService.getScriptCache();
+    const c = cache.get(AKUN_CACHE_KEY);
+    if (c) { try { return JSON.parse(c); } catch (e) { /* baca ulang */ } }
+    const a = bacaAkun_();
+    try { cache.put(AKUN_CACHE_KEY, JSON.stringify(a), 600); } catch (e) { /* tanpa cache */ }
+    return a;
+  });
+}
+function hapusCacheAkun_() { CacheService.getScriptCache().remove(AKUN_CACHE_KEY); lupakan_('akun'); }
+function tulisAkun_(a, kolom) {   // kolom: {INDEX_AK: nilai}
+  const sh = sheetAkun_();
+  Object.keys(kolom).forEach(k => sh.getRange(a.row, Number(k) + 1).setValue(kolom[k]));
+  hapusCacheAkun_();
+}
+
+function hashPin_(pin, salt) {
+  salt = salt || Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+  let h = salt;
+  for (let i = 0; i < 200; i++) {
+    h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + '|' + pin + '|' + salt, Utilities.Charset.UTF_8));
+  }
+  return salt + '$' + h;
+}
+function cekPin_(pin, simpan) {
+  const salt = String(simpan || '').split('$')[0];
+  return !!salt && hashPin_(String(pin || '').trim(), salt) === simpan;
+}
+function pinAcak_() {
+  for (;;) {
+    const n = parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000;
+    const p = String(n).padStart(6, '0');
+    if (!pinLemah_(p)) return p;
+  }
+}
+function pinLemah_(p) {
+  if (/^(\d)\1+$/.test(p)) return true;                         // 111111
+  if ('0123456789012345'.indexOf(p) >= 0 || '9876543210987654'.indexOf(p) >= 0) return true;   // 123456, 654321
+  return false;
+}
+
+// ---------- token 24 jam (HMAC) ----------
+function kunciToken_() {
+  const pr = PropertiesService.getScriptProperties();
+  let k = pr.getProperty('JAMAAH_TOKEN_KEY');
+  if (k) return k;
+  return withLock_(() => {
+    k = pr.getProperty('JAMAAH_TOKEN_KEY');
+    if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); pr.setProperty('JAMAAH_TOKEN_KEY', k); }
+    return k;
+  });
+}
+function b64url_(bytesOrStr) { return Utilities.base64EncodeWebSafe(bytesOrStr).replace(/=+$/, ''); }
+function tandaTangan_(isi) { return b64url_(Utilities.computeHmacSha256Signature(isi, kunciToken_())); }
+function buatTokenJ_(a) {
+  const isi = [a.id, a.rev, a.hp, Date.now() + JTOKEN_TTL_MS].join('|');
+  return 'J1.' + b64url_(isi) + '.' + tandaTangan_(isi);
+}
+/**
+ * Validasi token jamaah. Pesan SESI_HABIS -> halaman kembali ke layar masuk.
+ * bolehGanti = true: boleh dipakai walau PIN awal belum diganti (khusus jGantiPin & jInfo).
+ */
+function authJ_(token, bolehGanti) {
+  const habis = m => new Error('SESI_HABIS: ' + m);
+  const p = String(token || '').split('.');
+  if (p.length !== 3 || p[0] !== 'J1') throw habis('silakan masuk lagi.');
+  let isi;
+  try { isi = Utilities.newBlob(Utilities.base64DecodeWebSafe(p[1] + '==='.slice((p[1].length + 3) % 4))).getDataAsString(); }
+  catch (e) { throw habis('silakan masuk lagi.'); }
+  if (tandaTangan_(isi) !== p[2]) throw habis('silakan masuk lagi.');
+  const f = isi.split('|');
+  if (Number(f[3]) < Date.now()) throw habis('sudah 24 jam sejak masuk. Silakan masuk lagi.');
+  const a = getAkun_().find(x => x.id === f[0]);
+  if (!a || !a.aktif) throw habis('akun tidak aktif. Hubungi pengurus.');
+  if (String(a.rev) !== f[1] || a.hp !== f[2]) throw habis('PIN atau HP akun ini diubah pengurus. Silakan masuk lagi.');
+  if (a.ganti && !bolehGanti) throw new Error('GANTI_PIN: Ganti PIN awal Anda terlebih dulu.');
+  const j = getMaster_().find(x => x.id === a.id);
+  if (!j || j.status === 'Nonaktif') throw habis('data jamaah Anda tidak aktif di absensi. Hubungi pengurus.');
+  return { akun: a, jamaah: j };
+}
+function cekMandiriAktif_(set) { if (!set.mandiri) throw new Error('Presensi mandiri sedang dinonaktifkan pengurus.'); }
+function akunDto_(a, j) { return { id: a.id, nama: j.nama, lengkap: j.lengkap, jk: j.jk, username: a.user }; }
+
+// ---------- sesi & status jamaah hari ini ----------
+function sesiHariIni_() { const t = todayStr_(); return getSesiList_().find(x => x.tanggal === t) || null; }
+function hariPengajian_(set, tanggal) { return set.hari.indexOf(hariDari_(tanggal).toLowerCase()) >= 0; }
+function bersihAlasan_(v) {
+  let a = String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150);
+  if (a.length < 3) throw new Error('Tulis alasan izin (minimal 3 huruf).');
+  return a.replace(/^[=+\-@]+/, '').trim();
+}
+function izinTertunda_(tanggal, id) {
+  const sh = ss_().getSheetByName(SH.IZIN);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, HDR_IZIN.length).getValues();
+  for (let i = v.length - 1; i >= 0; i--) {
+    if (toDateStr_(v[i][1]) === tanggal && String(v[i][3]).trim().toUpperCase() === id && String(v[i][7]) === IZ_TUNGGU)
+      return { row: i + 2, alasan: String(v[i][6] || ''), jam: jamDari_(v[i][0]) };
+  }
+  return null;
+}
+/** Dipanggil saat sesi baru dibuka (di dalam lock): izin dari HP yang masuk sebelum sesi dibuka -> dicatat Izin. */
+function terapkanIzinTertunda_(sesi) {
+  const sh = ss_().getSheetByName(SH.IZIN);
+  if (!sh || sh.getLastRow() < 2) return;
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, HDR_IZIN.length).getValues();
+  const baris = [];
+  v.forEach((r, i) => { if (toDateStr_(r[1]) === sesi.tanggal && String(r[7]) === IZ_TUNGGU) baris.push({ row: i + 2, id: String(r[3]).trim().toUpperCase(), alasan: String(r[6] || '') }); });
+  baris.forEach(b => {
+    simpanAbsen_(sesi, [{ id: b.id, status: ST.I, metode: 'Mandiri (HP)' }], { nama: PETUGAS_HP + ' — ' + b.alasan, bagian: 'Semua' });
+    sh.getRange(b.row, 3).setValue(sesi.id);
+    sh.getRange(b.row, 8).setValue(IZ_TERCATAT);
+  });
+}
+/** Status jamaah pada sesi hari ini: {status, jam, telat, alasan, menunggu} */
+function statusSaya_(s, id) {
+  if (!s) {
+    const t = izinTertunda_(todayStr_(), id);
+    return t ? { status: ST.I, jam: t.jam, telat: 0, alasan: t.alasan, menunggu: true } : { status: '' };
+  }
+  const snap = getAbsenSesi_(s.id);
+  const st = snap.absen[id] || '';
+  const inf = (snap.info || {})[id] || [];
+  const pet = String(inf[1] || '');
+  return { status: st, jam: inf[0] || '', telat: (snap.telat || {})[id] || 0, metode: inf[2] || '',
+    alasan: st === ST.I && pet.indexOf(PETUGAS_HP + ' — ') === 0 ? pet.slice(PETUGAS_HP.length + 3) : '' };
+}
+/** Tanggal sesi berikutnya menurut Hari Pengajian (hari ini dihitung bila belum lewat jam tutup). */
+function sesiBerikut_(set) {
+  const now = sekarang_();
+  const tutupHariSama = set.jamTutup > set.jamBuka;
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    const t = fmt_(d, 'yyyy-MM-dd');
+    if (!hariPengajian_(set, t)) continue;
+    if (i === 0 && tutupHariSama && now.jam >= set.jamTutup) continue;
+    return { tanggal: t, hari: hariDari_(t), label: hariDari_(t) + ', ' + labelTgl_(t, false), hariIni: i === 0 };
+  }
+  return null;
+}
+
+// ---------- rekap pribadi ----------
+function rekapJamaah_(j, bulan) {
+  const set = getSettings_();
+  const today = todayStr_();
+  const sesiAll = getSesiList_();
+  const bulanAda = {};
+  sesiAll.forEach(s => { bulanAda[s.tanggal.slice(0, 7)] = 1; });
+  bulanAda[today.slice(0, 7)] = 1;
+  bulan = parseBulan_(bulan) || today.slice(0, 7);
+  const daftarBulan = Object.keys(bulanAda).sort().reverse().slice(0, 12);
+  const sesiB = sesiAll.filter(s => s.tanggal.slice(0, 7) === bulan);
+  const hariIni = sesiB.find(s => s.tanggal === today && !sudahTutup_(s));
+  const kunci = 'jrek_' + j.id + '_' + bulan + '_' + (hariIni ? getAbsenSesi_(hariIni.id).ver : 0);
+  const cache = CacheService.getScriptCache();
+  const c = cache.get(kunci);
+  if (c) { try { return JSON.parse(c); } catch (e) { /* hitung ulang */ } }
+
+  const ids = {};
+  sesiB.forEach(s => { ids[s.id] = s; });
+  let mentah = readAbsen_();
+  if (sesiB.some(s => s.status === SESI_ARSIP)) mentah = mentah.concat(readArsip_(Number(bulan.slice(0, 4))));
+  const baris = {};
+  mentah.forEach(r => {
+    if (!ids[String(r[AX.SESI])] || String(r[AX.ID]).trim().toUpperCase() !== j.id) return;
+    baris[String(r[AX.SESI])] = r;
+  });
+  const n = { H: 0, T: 0, I: 0, A: 0, X: 0 };
+  const riwayat = [];
+  sesiB.slice().sort((a, b) => b.tanggal.localeCompare(a.tanggal)).forEach(s => {
+    const r = baris[s.id];
+    const tutup = sudahTutup_(s);
+    if (!r && tutup) return;   // tidak wajib pada sesi ini (mis. belum bergabung)
+    const st = r ? String(r[AX.STATUS] || '').trim() : '';
+    const telat = !!r && st === ST.H && /^ya$/i.test(String(r[AX.TELAT] || '').trim());
+    if (tutup) {
+      if (st === ST.H) { n.H++; if (telat) n.T++; } else if (st === ST.I) n.I++; else if (st === ST.X) n.X++; else n.A++;
+    }
+    const pet = r ? String(r[AX.PETUGAS] || '') : '';
+    riwayat.push({ tanggal: s.tanggal, hari: s.hari || hariDari_(s.tanggal), ket: s.ket || '', status: tutup ? (st || ST.A) : st,
+      berjalan: !tutup, jam: r && (st === ST.H || st === ST.I) ? jamDari_(r[AX.WAKTU]) : '', telat: telat ? (Number(r[AX.MENIT]) || 0) : 0,
+      alasan: st === ST.I && pet.indexOf(PETUGAS_HP + ' — ') === 0 ? pet.slice(PETUGAS_HP.length + 3) : '' });
+  });
+  const den = n.H + n.I + n.A;
+  const pct = den ? (n.H + (set.izinHadir ? n.I : 0)) / den : null;
+  const kategori = pct === null ? '' : (pct * 100 < set.ambangKurang ? 'Kurang' : (pct * 100 < set.ambangPerhatian ? 'Perlu Perhatian' : 'Baik'));
+  const out = { bulan: bulan, label: labelBulan_(bulan), daftarBulan: daftarBulan.map(b => ({ v: b, t: labelBulan_(b) })),
+    hadir: n.H, telat: n.T, izin: n.I, alpa: n.A, dikecualikan: n.X, sesi: den, pct: pct, kategori: kategori, izinHadir: set.izinHadir,
+    riwayat: riwayat };
+  try { cache.put(kunci, JSON.stringify(out), 600); } catch (e) { /* tanpa cache */ }
+  return out;
+}
+
+function adminSaja_(token) {
+  const p = auth_(token);
+  if (!p.admin || p.kiosk) throw new Error('Hanya admin yang bisa mengatur presensi mandiri.');
+  return p;
+}
+function cariAkunSegar_(id) {   // dibaca langsung dari sheet (di dalam lock), bukan dari cache
+  const a = bacaAkun_().find(x => x.id === String(id || '').trim().toUpperCase());
+  if (!a) throw new Error('Jamaah ini belum punya akun presensi mandiri.');
+  return a;
+}
+
+Object.assign(API, {
+  // ===== ADMIN: pengaturan presensi mandiri =====
+  /** Daftar jamaah (wajib absen) + status akunnya, beserta ringkasan pengaturan area. */
+  mandiriAdmin: function (token) {
+    adminSaja_(token);
+    const set = getSettings_();
+    const akun = indexBy_(bacaAkun_(), 'id');
+    const daftar = getMaster_().filter(j => j.id && j.jk && j.status !== 'Nonaktif')
+      .sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
+      .map(j => {
+        const a = akun[j.id];
+        return { id: j.id, nama: j.nama, lengkap: j.lengkap, jk: j.jk,
+          akun: a ? { username: a.user, aktif: a.aktif, ganti: a.ganti, hp: !!a.hp, login: a.login } : null };
+      });
+    return { mandiri: set.mandiri, titik: set.area, toleransi: set.toleransi, batasAkurasi: set.batasAkurasi, luas: luasArea_(set.area),
+      daftar: daftar, kelompok: set.namaKelompok };
+  },
+  simpanAreaPresensi: function (token, titik, toleransi, mandiri) {
+    const p = adminSaja_(token);
+    const t = (Array.isArray(titik) ? titik : []).map(x => [Number(x && x[0]), Number(x && x[1])])
+      .filter(x => isFinite(x[0]) && isFinite(x[1]) && Math.abs(x[0]) <= 90 && Math.abs(x[1]) <= 180);
+    if (t.length && t.length < 3) throw new Error('Area minimal 3 titik.');
+    if (t.length > 60) throw new Error('Area maksimal 60 titik.');
+    const tol = Math.round(Number(toleransi));
+    if (!isFinite(tol) || tol < 0 || tol > 500) throw new Error('Toleransi GPS harus 0–500 meter.');
+    if (mandiri && !t.length) throw new Error('Gambar area presensi dulu sebelum mengaktifkan presensi mandiri.');
+    const luas = luasArea_(t);
+    if (t.length && luas > 200000) throw new Error('Area terlalu luas (' + luas.toLocaleString('id-ID') + ' m²). Periksa titik-titiknya.');
+    withLock_(() => {
+      setPengaturan_('Area Presensi', teksArea_(t), DEFAULT_SET.find(r => r[0] === 'Area Presensi')[2], true);
+      setPengaturan_('Toleransi GPS (m)', tol, DEFAULT_SET.find(r => r[0] === 'Toleransi GPS (m)')[2]);
+      setPengaturan_('Presensi Mandiri', mandiri ? 'YA' : 'TIDAK', DEFAULT_SET.find(r => r[0] === 'Presensi Mandiri')[2]);
+      if (!adaPengaturan_('Batas Akurasi GPS (m)')) setPengaturan_('Batas Akurasi GPS (m)', 100, DEFAULT_SET.find(r => r[0] === 'Batas Akurasi GPS (m)')[2]);
+    });
+    log_('Atur area presensi', p.nama + ': ' + t.length + ' titik · ±' + luas + ' m² · toleransi ' + tol + ' m · mandiri ' + (mandiri ? 'AKTIF' : 'nonaktif'));
+    return { titik: t, toleransi: tol, mandiri: !!mandiri, luas: luas };
+  },
+  buatAkunJamaah: function (token, jamaahId, username) {
+    const p = adminSaja_(token);
+    const id = String(jamaahId || '').trim().toUpperCase();
+    const u = String(username || '').trim().toLowerCase();
+    if (!/^[a-z0-9._]{3,20}$/.test(u)) throw new Error('Username 3–20 karakter: huruf kecil, angka, titik atau garis bawah (tanpa spasi).');
+    const j = getMaster_().find(x => x.id === id);
+    if (!j || j.status === 'Nonaktif') throw new Error('Jamaah tidak ditemukan / tidak wajib absen.');
+    const pin = pinAcak_();
+    withLock_(() => {
+      const semua = bacaAkun_();
+      if (semua.some(a => a.id === id)) throw new Error(j.nama + ' sudah punya akun. Gunakan Reset PIN bila lupa.');
+      if (semua.some(a => a.user === u)) throw new Error('Username "' + u + '" sudah dipakai jamaah lain.');
+      const sh = sheetAkun_();
+      sh.getRange(sh.getLastRow() + 1, 1, 1, HDR_AKUN.length)
+        .setValues([[id, j.nama, u, hashPin_(pin), 'Ya', 'Ya', '', 1, '', fmt_(new Date(), 'yyyy-MM-dd HH:mm') + ' oleh ' + p.nama]]);
+      hapusCacheAkun_();
+    });
+    log_('Akun jamaah dibuat', j.nama + ' (' + id + ') · @' + u + ' oleh ' + p.nama);
+    return { id: id, nama: j.nama, username: u, pin: pin };
+  },
+  /** aksi: 'pin' (reset PIN + lepas HP), 'hp' (lepas HP saja), 'aktif', 'nonaktif' */
+  aturAkunJamaah: function (token, jamaahId, aksi) {
+    const p = adminSaja_(token);
+    let pin = '';
+    const a = withLock_(() => {
+      const a = cariAkunSegar_(jamaahId);
+      const rev = a.rev + 1;
+      if (aksi === 'pin') { pin = pinAcak_(); tulisAkun_(a, { [AK.HASH]: hashPin_(pin), [AK.GANTI]: 'Ya', [AK.HP]: '', [AK.REV]: rev }); }
+      else if (aksi === 'hp') tulisAkun_(a, { [AK.HP]: '', [AK.REV]: rev });
+      else if (aksi === 'aktif') tulisAkun_(a, { [AK.AKTIF]: 'Ya' });
+      else if (aksi === 'nonaktif') tulisAkun_(a, { [AK.AKTIF]: 'Tidak', [AK.REV]: rev });
+      else throw new Error('Aksi tidak dikenal');
+      return a;
+    });
+    log_('Akun jamaah: ' + ({ pin: 'reset PIN', hp: 'reset HP', aktif: 'diaktifkan', nonaktif: 'dinonaktifkan' }[aksi]), a.nama + ' (' + a.id + ') oleh ' + p.nama);
+    return { id: a.id, username: a.user, pin: pin };
+  },
+
+  // ===== JAMAAH (presensi.html) =====
+  jLogin: function (username, pin, hp) {
+    const set = getSettings_();
+    cekMandiriAktif_(set);
+    const u = String(username || '').trim().toLowerCase();
+    hp = String(hp || '').trim();
+    if (!u || !String(pin || '').trim()) throw new Error('Isi username dan PIN.');
+    if (!/^[A-Za-z0-9-]{16,64}$/.test(hp)) throw new Error('Perangkat tidak dikenali. Muat ulang halaman.');
+    const cache = CacheService.getScriptCache();
+    const kGagal = 'jfail_' + u.slice(0, 40);
+    const gagalU = Number(cache.get(kGagal) || 0), gagalAll = Number(cache.get('jfail_all') || 0);
+    if (gagalU >= JPIN_MAKS_GAGAL_USER || gagalAll >= JPIN_MAKS_GAGAL_ALL) throw new Error('Terlalu banyak PIN salah. Coba lagi 15 menit lagi.');
+    const a0 = getAkun_().find(x => x.user === u);
+    if (!a0 || !cekPin_(pin, a0.hash)) {
+      cache.put(kGagal, String(gagalU + 1), 900); cache.put('jfail_all', String(gagalAll + 1), 900);
+      if (gagalU + 1 === JPIN_MAKS_GAGAL_USER) log_('Login jamaah dikunci', '@' + u + ': ' + JPIN_MAKS_GAGAL_USER + '× PIN salah dalam 15 menit');
+      throw new Error('Username atau PIN salah.' + (gagalU + 1 >= 3 ? ' Sisa ' + (JPIN_MAKS_GAGAL_USER - gagalU - 1) + ' kali percobaan.' : ''));
+    }
+    if (!a0.aktif) throw new Error('Akun Anda dinonaktifkan. Hubungi pengurus.');
+    const j = getMaster_().find(x => x.id === a0.id);
+    if (!j || j.status === 'Nonaktif') throw new Error('Data jamaah Anda tidak aktif di absensi. Hubungi pengurus.');
+    const a = withLock_(() => {
+      const a = cariAkunSegar_(a0.id);
+      if (a.hp && a.hp !== hp) throw new Error('HP_LAIN: Akun ini sudah terdaftar di HP lain. Bila Anda ganti HP, minta pengurus menekan "Reset HP".');
+      const kol = { [AK.LOGIN]: new Date() };
+      if (!a.hp) { kol[AK.HP] = hp; a.hp = hp; }
+      tulisAkun_(a, kol);
+      return a;
+    });
+    cache.remove(kGagal);
+    return { token: buatTokenJ_(a), gantiPin: a.ganti, akun: akunDto_(a, j), kelompok: set.namaKelompok, versiServer: VERSI_SERVER };
+  },
+  jGantiPin: function (token, pinLama, pinBaru) {
+    const x = authJ_(token, true);
+    pinBaru = String(pinBaru || '').trim();
+    if (!cekPin_(pinLama, x.akun.hash)) throw new Error('PIN lama salah.');
+    if (!/^\d{6}$/.test(pinBaru)) throw new Error('PIN baru harus 6 angka.');
+    if (pinLemah_(pinBaru)) throw new Error('PIN terlalu mudah ditebak (angka sama / berurutan). Pilih PIN lain.');
+    if (pinBaru === String(pinLama).trim()) throw new Error('PIN baru harus berbeda dari PIN lama.');
+    const a = withLock_(() => {
+      const a = cariAkunSegar_(x.akun.id);
+      a.rev += 1; a.ganti = false;
+      tulisAkun_(a, { [AK.HASH]: hashPin_(pinBaru), [AK.GANTI]: '', [AK.REV]: a.rev });
+      return a;
+    });
+    log_('Jamaah ganti PIN', a.nama + ' (' + a.id + ')');
+    return { token: buatTokenJ_(a) };
+  },
+  /** Layar utama jamaah: sesi hari ini, status saya, area, jadwal. */
+  jInfo: function (token) {
+    const x = authJ_(token, true);
+    const set = getSettings_();
+    const now = sekarang_();
+    const s = sesiHariIni_();
+    const saya = x.akun.ganti ? { status: '' } : statusSaya_(s, x.jamaah.id);
+    const tutupHariSama = set.jamTutup > set.jamBuka;
+    const buka = !!s && s.status === SESI_BUKA;
+    const izinBoleh = buka || (!s && hariPengajian_(set, now.tanggal) && (!tutupHariSama || now.jam < set.jamTutup));
+    return {
+      akun: akunDto_(x.akun, x.jamaah), gantiPin: x.akun.ganti, kelompok: set.namaKelompok, versiServer: VERSI_SERVER,
+      today: now.tanggal, jam: now.jam, mandiri: set.mandiri,
+      sesi: s ? { id: s.id, tanggal: s.tanggal, hari: s.hari || hariDari_(s.tanggal), ket: s.ket, status: s.status, tutup: s.tutup || '' } : null,
+      saya: saya,
+      jadwal: { jamBuka: set.jamBuka, jamTutup: set.jamTutup, batasTepat: set.batasTepat, berikut: s ? null : sesiBerikut_(set) },
+      area: { titik: set.area, toleransi: set.toleransi, batasAkurasi: set.batasAkurasi },
+      hadirBoleh: buka && set.mandiri && set.area.length >= 3, izinBoleh: izinBoleh && set.mandiri,
+    };
+  },
+  /** Tap HADIR: posisi HP dicek di server terhadap Area Presensi. */
+  jHadir: function (token, lat, lng, akurasi) {
+    const x = authJ_(token);
+    const set = getSettings_();
+    cekMandiriAktif_(set);
+    if (set.area.length < 3) throw new Error('Area presensi belum diatur pengurus.');
+    const id = x.jamaah.id;
+    const s0 = sesiHariIni_();
+    if (!s0) throw new Error('Belum ada sesi hari ini.');
+    if (sudahTutup_(s0)) throw new Error('SESI_DITUTUP: Sesi hari ini sudah ditutup.');
+    lat = Number(lat); lng = Number(lng); akurasi = Math.round(Number(akurasi));
+    if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error('Lokasi tidak terbaca. Nyalakan GPS / izinkan akses lokasi.');
+    if (!isFinite(akurasi) || akurasi <= 0) akurasi = 9999;
+    // akurasi buruk dicek lebih dulu: posisi yang meleset jauh bisa terlihat "di luar" padahal jamaah di dalam
+    if (akurasi > set.batasAkurasi) return { ok: false, alasan: 'akurasi', akurasi: akurasi, batas: set.batasAkurasi };
+    const g = jarakKeArea_(lat, lng, set.area);
+    if (!g.dalam && g.jarak > set.toleransi) return { ok: false, alasan: 'luar', jarak: g.jarak, akurasi: akurasi, toleransi: set.toleransi };
+    // sudah Hadir? jawab tanpa antre lock (tap ganda / buka ulang aplikasi)
+    const awal = getAbsenSesi_(s0.id);
+    if (awal.absen[id] === ST.H) return { ok: true, sudah: true, jam: ((awal.info || {})[id] || [])[0] || '', telat: (awal.telat || {})[id] || 0 };
+    const r = withLock_(() => {
+      lupakan_('sesi');
+      const s = sesiHariIni_();
+      if (!s || sudahTutup_(s)) throw new Error('SESI_DITUTUP: Sesi hari ini sudah ditutup.');
+      return simpanAbsen_(s, [{ id: id, status: ST.H, metode: 'Mandiri (HP)' }],
+        { nama: PETUGAS_HP + ' (±' + Math.min(akurasi, 999) + ' m' + (g.dalam ? '' : ', ' + g.jarak + ' m dari tepi') + ')', bagian: 'Semua' });
+    });
+    if (r.ditolak.indexOf(id) >= 0) throw new Error('Data Anda tidak terdaftar wajib absen. Hubungi pengurus.');
+    return { ok: true, sudah: r.sudah.indexOf(id) >= 0, jam: ((r.info || {})[id] || [])[0] || '', telat: (r.telat || {})[id] || 0,
+      dalam: g.dalam, jarak: g.jarak, akurasi: akurasi };
+  },
+  /** Izin dengan alasan — hanya untuk sesi hari ini (sebelum sesi dibuka: tertunda, diterapkan saat sesi dibuka). */
+  jIzin: function (token, alasan) {
+    const x = authJ_(token);
+    const set = getSettings_();
+    cekMandiriAktif_(set);
+    const a = bersihAlasan_(alasan);
+    const j = x.jamaah, now = sekarang_();
+    const hasil = withLock_(() => {
+      lupakan_('sesi');
+      const s = sesiHariIni_();
+      if (s && sudahTutup_(s)) throw new Error('Sesi hari ini sudah ditutup.');
+      if (!s) {
+        const tutupHariSama = set.jamTutup > set.jamBuka;
+        if (!hariPengajian_(set, now.tanggal) || (tutupHariSama && now.jam >= set.jamTutup)) throw new Error('Hari ini tidak ada jadwal pengajian.');
+        if (izinTertunda_(now.tanggal, j.id)) return { sudah: true, menunggu: true };
+      } else {
+        const st = getAbsenSesi_(s.id).absen[j.id] || '';
+        if (st === ST.H) throw new Error('Anda sudah tercatat HADIR pada sesi ini.');
+        if (st === ST.I) return { sudah: true };
+      }
+      let sh = ss_().getSheetByName(SH.IZIN);
+      if (!sh) { sh = ensureSheet_(SH.IZIN, HDR_IZIN); sh.getRange('B:B').setNumberFormat('yyyy-mm-dd'); sh.getRange('A:A').setNumberFormat('yyyy-mm-dd hh:mm'); }
+      sh.appendRow([new Date(), now.tanggal, s ? s.id : '', j.id, j.nama, j.jk, a, s ? IZ_TERCATAT : IZ_TUNGGU]);
+      if (s) simpanAbsen_(s, [{ id: j.id, status: ST.I, metode: 'Mandiri (HP)' }], { nama: PETUGAS_HP + ' — ' + a, bagian: 'Semua' });
+      return { sudah: false, menunggu: !s };
+    });
+    return Object.assign({ ok: true, alasan: a, jam: now.jam }, hasil);
+  },
+  jRekap: function (token, bulan) {
+    const x = authJ_(token);
+    return rekapJamaah_(x.jamaah, bulan);
+  },
+});
 
 /**
  * Aturan akses sesi:
@@ -1586,6 +2119,7 @@ function onEdit(e) {
     const r = e && e.range;
     if (!r) return;
     if (r.getSheet().getName() === SH.SET) { terapkanValidasiKet_(); return; }   // daftar keterangan berubah -> dropdown tab Sesi ikut
+    if (r.getSheet().getName() === SH.AKUN) { hapusCacheAkun_(); return; }   // admin mengubah akun jamaah langsung di sheet
     if (r.getSheet().getName() !== SH.DASH) return;
     if (r.getColumn() <= 3 && r.getLastColumn() >= 3 && r.getRow() <= 6 && r.getLastRow() >= 3) refreshDashboard_();
   } catch (err) {

@@ -1,6 +1,6 @@
 # Panduan Pengurus — Absensi Pengajian BBK02
 
-Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **26**.
+Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **30**.
 
 > **Lebih suka melihat tampilan langsung?** Buka **tutorial interaktif** bergambar (langkah demi langkah, tombol ditandai):
 > https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html
@@ -15,6 +15,7 @@ Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi
 4. [Alur satu sesi pengajian](#4-alur-satu-sesi-pengajian)
 5. [Mencatat kehadiran (petugas)](#5-mencatat-kehadiran-petugas)
 6. [Kiosk presensi mandiri (tablet)](#6-kiosk-presensi-mandiri-tablet)
+   - 6a. [Presensi mandiri dari HP jamaah](#6a-presensi-mandiri-dari-hp-jamaah)
 7. [Menu Admin](#7-menu-admin)
 8. [Susulan Penyampaian Tex](#8-susulan-penyampaian-tex)
 9. [Dashboard Kehadiran](#9-dashboard-kehadiran)
@@ -30,10 +31,11 @@ Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi
 |---|---|
 | Aplikasi petugas & admin | https://smeargle-sys.github.io/WEB_ABSEN_BBK02/ |
 | Kiosk (tablet di pintu masuk) | https://smeargle-sys.github.io/WEB_ABSEN_BBK02/kiosk.html |
+| Presensi mandiri (HP jamaah) | https://smeargle-sys.github.io/WEB_ABSEN_BBK02/presensi.html |
 | Tutorial interaktif | https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html |
 | Cadangan aplikasi (link Apps Script) | https://script.google.com/macros/s/AKfycbxRgdrSEDO7D76_F9ycuX3GvKa1hCdLbxfIn5C5yj-kt8vzVqb-rFa0pqU7C_CJ8zRT/exec |
 
-> Gunakan link **GitHub Pages** (dua baris pertama). Link Apps Script hanya cadangan; di Android, fitur **Bagikan** kartu QR tidak berjalan dari link itu.
+> Gunakan link **GitHub Pages** (tiga baris pertama). Link Apps Script hanya cadangan; di Android, fitur **Bagikan** kartu QR tidak berjalan dari link itu.
 >
 > Buka dengan **Chrome** (Android) atau **Safari** (iPhone/iPad). Firefox tidak bisa membagikan gambar kartu QR.
 
@@ -144,6 +146,35 @@ Aturan ini **tidak berlaku untuk koreksi Admin** pada sesi yang sudah ditutup.
 
 ---
 
+## 6a. Presensi mandiri dari HP jamaah
+
+Jamaah yang punya akun bisa absen sendiri dari HP-nya: **tap HADIR sekali** saat sudah berada di area masjid. Halaman jamaah: https://smeargle-sys.github.io/WEB_ABSEN_BBK02/presensi.html
+
+**Menyiapkan (admin) — Menu Admin → Presensi Mandiri (HP jamaah)**
+1. Tab **Area presensi**: tap peta untuk menaruh titik sudut area secara berurutan mengelilingi masjid (halaman & parkir). Bisa juga berjalan ke tiap sudut lalu tap **Posisi saya**. Titik bisa digeser; tap titik untuk menghapusnya. Tombol **Satelit** membantu melihat batas lahan.
+2. Isi **Toleransi GPS** (bawaan **20 m**), lalu **Simpan area**.
+3. Centang **Aktifkan presensi mandiri**.
+4. Tab **Akun jamaah**: tap nama jamaah → periksa username (boleh diubah) → **Buat akun & PIN**. PIN awal **hanya tampil sekali** → tap **Kirim ke WhatsApp jamaah**.
+5. Bagikan link halaman jamaah (tombol **Salin link** / **Kirim ke grup**).
+
+**Toleransi GPS** — GPS HP biasanya meleset 5–30 m, lebih jauh di dalam gedung. Posisi yang terbaca sampai sejauh toleransi **di luar garis** area tetap dianggap di dalam. Jika banyak jamaah yang sudah di dalam masjid tetap ditolak, naikkan (mis. 30 m). Jika HP melaporkan akurasi lebih buruk dari 100 m, jamaah diminta mencoba lagi.
+
+**Jamaah**
+1. Buka link, masuk dengan **username & PIN dari pengurus**, lalu buat **PIN baru** (6 angka, bukan berurutan/sama semua).
+2. Izinkan akses **lokasi**. Di area masjid, tombol **HADIR** aktif → tap sekali → *Hadir tercatat* (terlambat dihitung sama seperti scan).
+3. Tidak bisa hadir? **Ajukan izin** dengan alasan — hanya untuk sesi **hari ini**. Izin yang dikirim sebelum sesi dibuka diterapkan otomatis saat sesi dibuka. Ternyata bisa datang? Tap **Hadir** di area masjid; status berubah menjadi Hadir.
+4. **Rekap saya** menampilkan % kehadiran per bulan (bulan berjalan lebih dulu) dan status tiap sesi.
+5. Login bertahan **24 jam**.
+
+**Aturan & keamanan**
+- **1 akun = 1 HP.** HP pertama yang masuk terdaftar. Ganti HP → admin tap nama jamaah → **Reset HP**.
+- Lupa PIN → **Reset PIN** (PIN awal baru, HP lama ikut dilepas). **Nonaktifkan akun** langsung mengeluarkan jamaah.
+- Posisi dicek **di server**, bukan di HP. Yang disimpan hanya akurasi GPS (kolom Petugas, mis. `HP jamaah (±12 m)`), **bukan koordinat** jamaah.
+- Di daftar petugas, catatan dari HP tampil dengan metode **Mandiri (HP)**; izin menampilkan alasannya (`HP jamaah — Sakit: demam`). Semua izin juga tercatat di tab **Izin Jamaah**.
+- Akun tersimpan di tab **Akun Jamaah** (PIN terenkripsi). Kelola lewat aplikasi, jangan ubah kolom PIN/ID Perangkat/Rev manual.
+
+---
+
 ## 7. Menu Admin
 
 Ada di bawah pilihan sesi (hanya tampil untuk Admin).
@@ -154,6 +185,7 @@ Ada di bawah pilihan sesi (hanya tampil untuk Admin).
 | **Catat Susulan** (angka merah = jumlah belum) | Lihat [bagian 8](#8-susulan-penyampaian-tex) |
 | **Tutup Sesi Ini** | Menutup sesi sekarang (tap dua kali untuk konfirmasi). Yang belum tercatat → Alpa |
 | **Cetak Kartu QR** | Lihat [bagian 10](#10-kartu-qr-jamaah) |
+| **Presensi Mandiri (HP jamaah)** | Area presensi, akun & PIN jamaah — lihat [bagian 6a](#6a-presensi-mandiri-dari-hp-jamaah) |
 
 **Memilih sesi**
 Tap kotak **Sesi pengajian** → panel **Pilih sesi** muncul dari bawah, dikelompokkan per bulan, dengan status *terbuka*/*ditutup* dan kolom **cari** (mis. "26 Nov", "Agustus", "Tex"). Awalnya dimuat 20 sesi terbaru; tap **Muat bulan sebelumnya** untuk sesi yang lebih lama. Tutup panel dengan ✕, ketuk area gelap, atau tombol Back.
@@ -240,6 +272,10 @@ Tab **Pengaturan** (kolom A = nama pengaturan, B = nilai). Perubahan langsung be
 | Izin Dihitung Hadir | TIDAK | YA = izin dianggap hadir dalam persentase |
 | Batas Sering Terlambat (%) | 50 | Filter "Sering Terlambat" di dashboard |
 | Batas Alpa Beruntun | 3 | Minimal rangkaian alpa berturut-turut agar diberi label |
+| Presensi Mandiri | TIDAK | YA = jamaah bisa absen dari HP (diatur dari aplikasi admin) |
+| Area Presensi | (titik-titik) | Diisi otomatis dari editor area — jangan diubah manual |
+| Toleransi GPS (m) | 20 | Jarak di luar garis area yang masih dianggap di dalam |
+| Batas Akurasi GPS (m) | 100 | Akurasi GPS lebih buruk dari ini → jamaah diminta mencoba lagi |
 
 > Pengaturan yang belum ada barisnya memakai nilai bawaan. Menu spreadsheet **Absensi → 3. Pasang otomatisasi (sesi & rekap)** menambahkan baris pengaturan yang belum ada.
 
@@ -270,6 +306,9 @@ Tab **Pengaturan** (kolom A = nama pengaturan, B = nilai). Perubahan langsung be
 | Bagikan kartu QR hanya memunculkan gambar | Gunakan Chrome + link GitHub Pages; atau Unduh lalu bagikan dari Galeri. |
 | Sesi tertutup sendiri | Sudah melewati Jam Tutup Sesi atau tanggal sudah lewat (lihat [bagian 11](#11-pengaturan-di-google-sheet)). |
 | Angka dashboard belum berubah | Dashboard hanya menghitung sesi yang sudah **ditutup**; tab `Dashboard_Absensi` diperbarui dengan mengganti pilihan di kolom kuning. |
+| Jamaah: "Akun ini sudah terdaftar di HP lain" | Jamaah ganti HP / menghapus data browser. Admin → Presensi Mandiri → tap nama → **Reset HP**. |
+| Jamaah: tombol HADIR abu-abu padahal di masjid | Lokasi belum diizinkan / GPS mati, atau sinyal GPS lemah di dalam gedung. Tap **Perbarui** / **Cek lagi**, dekati jendela. Bila sering terjadi, naikkan Toleransi GPS. |
+| Jamaah: "Terlalu banyak PIN salah" | 5× salah dalam 15 menit. Tunggu 15 menit, atau admin **Reset PIN**. |
 | Tampilan aplikasi terasa versi lama | Muat ulang halaman; aplikasi juga memperbarui diri otomatis saat versi server lebih baru. Versi tampil di bagian bawah halaman. |
 
 Semua koreksi, tutup sesi, login gagal, dan pencatatan susulan tercatat di tab **Log** untuk keperluan audit.

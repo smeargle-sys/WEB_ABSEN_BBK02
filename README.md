@@ -36,6 +36,7 @@ Jika perlu ubah jam tutup, edit di Tab Pengaturan → Jam Tutup Sesi.
 | File | Purpose |
 |------|---------|
 | `kiosk.html` | UI Kiosk (GitHub Pages) |
+| `presensi.html` | Presensi mandiri dari HP jamaah (GitHub Pages) |
 | `config.js` | Config API URL (GitHub Pages) |
 | `Code.js` | Backend APIs (Apps Script) |
 | `Index.html` | Admin Panel UI (Apps Script) |
@@ -43,6 +44,7 @@ Jika perlu ubah jam tutup, edit di Tab Pengaturan → Jam Tutup Sesi.
 ## 🔗 Links
 
 - **Kiosk UI:** https://smeargle-sys.github.io/WEB_ABSEN_BBK02/kiosk.html
+- **Presensi mandiri (HP jamaah):** https://smeargle-sys.github.io/WEB_ABSEN_BBK02/presensi.html
 - **Admin Panel:** https://script.google.com/macros/s/AKfycbxRgdrSEDO7D76_F9ycuX3GvKa1hCdLbxfIn5C5yj-kt8vzVqb-rFa0pqU7C_CJ8zRT/exec
 - **GitHub Repo:** https://github.com/smeargle-sys/WEB_ABSEN_BBK02
 

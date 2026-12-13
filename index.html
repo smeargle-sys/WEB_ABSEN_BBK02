@@ -327,6 +327,33 @@
   .st-chip .dot-buka { width:7px; height:7px; box-shadow:0 0 0 2px rgba(34,197,94,.2); margin:0 5px 0 1px; vertical-align:1px; }
   .scan-status .dot-buka { margin:0 3px; }
   @keyframes denyutHijau { 50% { box-shadow:0 0 0 5px rgba(34,197,94,.10); } }
+  /* presensi mandiri (admin) */
+  #mdPanel { align-items:flex-end; padding:0; background:rgba(17,24,39,.45); top:var(--vv-top, 0px); bottom:auto; height:var(--vv-h, 100%); }
+  .md-sw { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--bd); border-radius:12px; cursor:pointer; }
+  .md-sw input { width:22px; height:22px; flex:none; accent-color:var(--ok); }
+  .md-sw-t { display:flex; flex-direction:column; gap:2px; }
+  .md-link { margin-top:10px; }
+  .md-url { font-family:ui-monospace, Menlo, monospace; font-size:12px; background:var(--grbg); border-radius:8px; padding:7px 9px; margin-top:4px; word-break:break-all; }
+  .md-it { cursor:pointer; }
+  .md-it:active { background:var(--navyl); }
+  .md-it .nm { font-weight:600; }
+  .md-it .sub { font-size:12px; color:var(--mut); }
+  .md-it .tag { flex:none; }
+  .tag.ok { background:var(--okbg); color:var(--ok); font-weight:700; }
+  .tag.warn { background:var(--latebg); color:var(--late); font-weight:700; }
+  .md-peta-wrap { position:relative; }
+  #mdPeta { height:320px; border-radius:12px; border:1px solid var(--bd); background:#EEF1EE; z-index:0; }
+  .md-lyr { position:absolute; top:8px; right:8px; z-index:500; display:flex; background:#fff; border-radius:8px; box-shadow:0 1px 4px rgba(0,0,0,.25); overflow:hidden; }
+  .md-lyr button { background:#fff; color:#374151; font-size:12px; padding:6px 10px; border-radius:0; }
+  .md-lyr button.on { background:var(--navy); color:#fff; }
+  .md-ring { margin-top:8px; font-size:13px; font-weight:700; color:var(--navy); }
+  .md-tol { display:flex; align-items:flex-start; gap:10px; }
+  .md-tol input { width:90px; flex:none; }
+  .md-vx { width:24px; height:24px; border-radius:50%; background:#ED0226; color:#fff; border:2px solid #fff; font:700 12px/20px -apple-system, Arial, sans-serif; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+  .md-pin { text-align:center; margin:10px 0; }
+  .md-pin .u { font-size:15px; } .md-pin .p { font-size:34px; font-weight:800; letter-spacing:.18em; font-variant-numeric:tabular-nums; color:var(--navy); }
+  .md-kv { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid #F0F0F0; font-size:14px; }
+  .md-kv span { color:var(--mut); }
   .cari-wrap { position:relative; display:block; }
   .cari-wrap input { padding-right:42px; }
   .cari-x { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:32px; height:32px; padding:0; border-radius:50%;
@@ -415,6 +442,7 @@
       <b>Menu Admin</b>
       <button class="btn btn-w" id="btnDash" style="margin-top:10px"><span data-ic="chart" class="ic-s"></span>Dashboard Kehadiran</button>
       <button class="btn2 btn-w" id="btnSusulan" style="margin-top:8px"><span data-ic="pen" class="ic-s"></span>Catat Susulan<span class="badge-n hide" id="btnSusulanN"></span></button>
+      <button class="btn2 btn-w" id="btnMandiri" style="margin-top:8px"><span data-ic="pinmap" class="ic-s"></span>Presensi Mandiri (HP jamaah)</button>
       <div class="row2" style="margin-top:8px">
         <button class="btn2" id="btnTutup"><span data-ic="lock" class="ic-s"></span><span id="btnTutupLbl">Tutup Sesi Ini</span></button>
         <button class="btn2" id="btnKartu"><span data-ic="printer" class="ic-s"></span>Cetak Kartu QR</button>
@@ -543,6 +571,44 @@
     <div id="susList"></div>
   </section>
 
+  <!-- PRESENSI MANDIRI (khusus admin): akun jamaah + area presensi -->
+  <section id="vMandiri" class="hide">
+    <div class="card">
+      <div class="dash-hd"><b>Presensi Mandiri</b><button class="btn2" id="btnMdKembali"><span data-ic="back" class="ic-s"></span>Kembali</button></div>
+      <label class="md-sw"><input type="checkbox" id="mdAktif"><span class="md-sw-t"><b>Aktifkan presensi mandiri</b><small class="muted" id="mdAktifInfo"></small></span></label>
+      <div class="md-link" id="mdLinkBox">
+        <div class="muted">Link untuk jamaah</div>
+        <div class="md-url" id="mdUrl"></div>
+        <div class="row2" style="margin-top:6px"><button class="btn2" id="mdSalinLink"><span data-ic="copy" class="ic-s"></span>Salin link</button><a class="btn2" id="mdWaLink" target="_blank" rel="noopener"><span data-ic="chat" class="ic-s"></span>Kirim ke grup</a></div>
+      </div>
+      <div class="seg" id="mdTab" style="margin-top:12px"><button data-t="akun" class="on">Akun jamaah<span class="num" id="mdNAkun"></span></button><button data-t="area">Area presensi</button></div>
+    </div>
+    <div id="mdAkunBox">
+      <div class="card">
+        <div class="chips" id="mdChips" style="margin-top:0"><button data-f="semua" class="on">Semua</button><button data-f="belum">Belum punya akun</button><button data-f="sudah">Sudah punya akun</button></div>
+        <input type="text" id="mdQ" placeholder="Cari nama, ID atau username" autocomplete="off" style="margin:6px 0 4px">
+        <div class="list" id="mdList"></div>
+      </div>
+    </div>
+    <div id="mdAreaBox" class="hide">
+      <div class="card">
+        <p class="muted" style="margin:0 0 8px"><b>Tap peta</b> untuk menambah titik sudut area secara berurutan mengelilingi masjid. Titik bisa <b>digeser</b>; tap titik untuk menghapusnya.</p>
+        <div class="md-peta-wrap"><div id="mdPeta"></div>
+          <div class="md-lyr" id="mdLyr"><button data-l="peta" class="on">Peta</button><button data-l="sat">Satelit</button></div></div>
+        <div class="md-ring" id="mdRing">0 titik</div>
+        <div class="row2" style="margin-top:8px">
+          <button class="btn2" id="mdPosisi"><span data-ic="gps" class="ic-s"></span>Posisi saya</button>
+          <button class="btn2" id="mdUndo"><span data-ic="undo" class="ic-s"></span>Hapus terakhir</button>
+        </div>
+        <button class="btn2 btn-w" id="mdHapusSemua" style="margin-top:8px"><span data-ic="x" class="ic-s"></span>Hapus semua titik</button>
+        <label class="l" for="mdTol" style="margin-top:14px;display:block">Toleransi GPS dari tepi area (meter)</label>
+        <div class="md-tol"><input type="number" id="mdTol" min="0" max="500" step="5" inputmode="numeric"><span class="muted">Posisi HP yang terbaca sampai sejauh ini di luar garis tetap dianggap di dalam. GPS HP biasanya meleset 5–30 m. Disarankan <b>20 m</b>.</span></div>
+        <button class="btn btn-w" id="mdSimpan" style="margin-top:12px"><span data-ic="check" class="ic-s"></span>Simpan area</button>
+      </div>
+    </div>
+  </section>
+  <div id="mdPanel" class="ov hide" role="dialog" aria-modal="true"><div class="ov-box rw-box" id="mdBox"></div></div>
+
   <!-- PILIH SESI (admin) -->
   <div id="spPanel" class="ov hide" role="dialog" aria-modal="true" aria-label="Pilih sesi">
     <div class="ov-box rw-box" id="spBox">
@@ -612,7 +678,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 29;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 30;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -645,6 +711,11 @@ var IKON = {
   info: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 9h.01M11 12h1v4h1',
   pen: 'M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4M13.5 6.5l4 4',
   chat: 'M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1',
+  pinmap: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM9.5 9.5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
+  gps: 'M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M12 2v3M12 19v3M2 12h3M19 12h3M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0',
+  undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  key: 'M3 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M11 12h10M17 12v3M20 12v2',
+  phone: 'M7 4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2zM11 18h2',
   copy: 'M8 10a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2zM16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2',
   chart: 'M3 3v18h18M7 15l4-4 3 3 5-6',
   share: 'M6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M9.7 10.7l4.6-2.4M9.7 13.3l4.6 2.4',
@@ -2153,8 +2224,261 @@ $('btnSimpanKet').onclick = simpanKet;
   $(id).addEventListener('focus', function () { setTimeout(function () { var b = $('spBox'); if (b) b.scrollTop = 0; }, 250); });
 });
 
+/* ---------- presensi mandiri (admin): akun jamaah + area presensi ---------- */
+var MD = { data: null, filter: 'semua', q: '', tab: 'akun', titik: [], ubah: false, map: null, lyr: {}, lyrAktif: 'peta', poly: null, mk: [], panelId: null };
+/* Link halaman jamaah: di GitHub Pages = folder yang sama dengan aplikasi ini. Di Apps Script bisa diatur lewat ABSEN_CONFIG.PRESENSI_URL. */
+function linkPresensi() {
+  if (window.ABSEN_CONFIG && window.ABSEN_CONFIG.PRESENSI_URL) return window.ABSEN_CONFIG.PRESENSI_URL;
+  if (/^https?:$/.test(location.protocol) && !/script\.google|googleusercontent/.test(location.host)) return location.origin + location.pathname.replace(/[^/]*$/, '') + 'presensi.html';
+  return '';
+}
+function bukaMandiri() {
+  if (!S.petugas || !S.petugas.admin) return;
+  stopLive();
+  denganProgres('Memuat presensi mandiri...', function () { return call('mandiriAdmin', S.token); }).then(function (r) {
+    MD.data = r; MD.titik = r.titik.map(function (t) { return t.slice(); }); MD.ubah = false;
+    $('mdTol').value = r.toleransi;
+    show($('vAbsen'), false); show($('vMandiri'), true);
+    history.pushState({ v: 'mandiri' }, '', '#mandiri'); window.scrollTo(0, 0);
+    renderMandiri(); gantiTabMd(MD.tab);
+  }).catch(function (e) { toast('Belum bisa dimuat: ' + e.message, 'err', 4500); });
+}
+function tutupMandiri() {
+  if (MD.ubah) toast('Perubahan area tidak disimpan.', 'warn', 3000);
+  MD.ubah = false;
+  show($('vMandiri'), false); show($('vAbsen'), true);
+}
+function renderMandiri() {
+  var d = MD.data; if (!d) return;
+  $('mdAktif').checked = !!d.mandiri;
+  var nAkun = d.daftar.filter(function (j) { return j.akun; }).length;
+  $('mdAktifInfo').textContent = !d.titik.length ? 'Gambar area presensi dulu di tab "Area presensi".'
+    : d.mandiri ? 'Jamaah yang punya akun bisa absen sendiri di area masjid.' : 'Nonaktif: jamaah tidak bisa masuk ke halaman presensi.';
+  var url = linkPresensi();
+  show($('mdLinkBox'), !!url);
+  $('mdUrl').textContent = url;
+  $('mdWaLink').href = 'https://wa.me/?text=' + encodeURIComponent('*Presensi Mandiri ' + (d.kelompok || '') + '*\nAbsen sendiri dari HP saat sudah di area masjid:\n' + url +
+    '\n\nUsername & PIN diberikan pengurus. Saat pertama masuk, buat PIN baru. Simpan ke layar utama HP agar mudah dibuka.');
+  $('mdNAkun').textContent = ' ' + nAkun + '/' + d.daftar.length;
+  renderAkunList();
+}
+function renderAkunList() {
+  var d = MD.data; if (!d) return;
+  Array.prototype.forEach.call($('mdChips').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-f') === MD.filter); });
+  var q = MD.q.trim().toLowerCase();
+  var rows = d.daftar.filter(function (j) {
+    if (MD.filter === 'belum' && j.akun) return false;
+    if (MD.filter === 'sudah' && !j.akun) return false;
+    if (!q) return true;
+    return (j.nama + ' ' + (j.lengkap || '') + ' ' + j.id + ' ' + (j.akun ? j.akun.username : '')).toLowerCase().indexOf(q) >= 0;
+  });
+  $('mdList').innerHTML = rows.length ? rows.slice(0, 300).map(function (j) {
+    var a = j.akun, tag, sub;
+    if (!a) { tag = '<span class="tag">Belum ada akun</span>'; sub = j.id + ' · ' + (j.jk === 'L' ? 'Pria' : 'Wanita'); }
+    else {
+      tag = !a.aktif ? '<span class="tag alpa">Nonaktif</span>' : a.ganti ? '<span class="tag warn">PIN awal</span>' : a.hp ? '<span class="tag ok">Aktif</span>' : '<span class="tag warn">Belum masuk</span>';
+      sub = '@' + a.username + ' · ' + (a.hp ? 'HP terdaftar' : 'belum ada HP') + (a.login ? ' · masuk ' + tglPendek(a.login.slice(0, 10)) + ' ' + a.login.slice(11) : '');
+    }
+    return '<div class="it md-it" data-id="' + esc(j.id) + '"><div style="flex:1;min-width:0"><div class="nm">' + esc(j.nama) + '</div><div class="sub">' + esc(sub) + '</div></div>' + tag + '</div>';
+  }).join('') + (rows.length > 300 ? '<p class="muted center">Tampil 300 pertama, persempit pencarian.</p>' : '')
+    : '<p class="muted center" style="margin:10px 0">Tidak ada jamaah yang cocok.</p>';
+}
+function cariMd(id) { return MD.data.daftar.filter(function (j) { return j.id === id; })[0]; }
+function sarankanUsername(j) {
+  var dasar = String(j.nama || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s+/)
+    .map(function (w) { return w.replace(/[^a-z0-9]/g, ''); }).filter(Boolean);
+  var u = (dasar[0] || 'jamaah').slice(0, 14);
+  if (dasar[1]) u += '.' + dasar[1].charAt(0);
+  if (u.length < 3) u += String(j.id).replace(/\D/g, '').slice(-3);
+  var dipakai = {}; MD.data.daftar.forEach(function (x) { if (x.akun) dipakai[x.akun.username] = 1; });
+  var c = u, n = 2; while (dipakai[c]) c = u + (n++);
+  return c;
+}
+function bukaPanelAkun(id) {
+  var j = cariMd(id); if (!j) return;
+  MD.panelId = id; renderPanelAkun();
+  show($('mdPanel'), true); document.body.classList.add('noscroll');
+  history.pushState({ v: 'akun' }, '', '#akun');
+}
+function tutupPanelAkun() { show($('mdPanel'), false); document.body.classList.remove('noscroll'); MD.panelId = null; }
+function tutupPanelAkunBack() { if (history.state && history.state.v === 'akun') history.back(); else tutupPanelAkun(); }
+function kepalaPanel(j, sub) {
+  return '<div class="rw-top"><div class="rw-grip"></div><div class="rw-hd"><div class="info"><div class="nm">' + esc(j.nama) + '</div><div class="sub">' + esc(sub) + '</div></div>' +
+    '<button class="rw-x" data-md="x" aria-label="Tutup">' + ikon('x') + '</button></div></div>';
+}
+function renderPanelAkun(hasil) {
+  var j = cariMd(MD.panelId); if (!j) return;
+  var a = j.akun, h = kepalaPanel(j, j.id + ' · ' + (j.jk === 'L' ? 'Pria' : 'Wanita')) + '<div class="rw-body">';
+  if (hasil) {   // PIN baru: tampil sekali
+    var url = linkPresensi();
+    var teks = "Assalamu'alaikum " + j.nama + '.\nAkun *Presensi Mandiri ' + (MD.data.kelompok || '') + '*:\n' + (url ? url + '\n' : '') +
+      'Username: *' + hasil.username + '*\nPIN awal: *' + hasil.pin + '*\n\nSaat pertama masuk Anda diminta membuat PIN baru. Satu akun hanya untuk satu HP. Jangan bagikan PIN ke orang lain.';
+    MD.teksPin = teks;
+    h += '<div class="md-pin"><div class="muted">' + (hasil.baru ? 'Akun dibuat' : 'PIN awal baru') + '</div><div class="u">Username <b>@' + esc(hasil.username) + '</b></div><div class="p">' + esc(hasil.pin) + '</div>' +
+      '<div class="muted">PIN hanya ditampilkan sekali. Kirim sekarang ke jamaah.</div></div>' +
+      '<a class="btn wa btn-w" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(teks) + '">' + ikon('chat', 'ic-s') + 'Kirim ke WhatsApp jamaah</a>' +
+      '<div class="row2" style="margin-top:8px"><button class="btn2" data-md="salinpin">' + ikon('copy', 'ic-s') + 'Salin teks</button><button class="btn2" data-md="x">Selesai</button></div>';
+  } else if (!a) {
+    h += '<p class="muted" style="margin:0 0 10px">Buat akun agar jamaah bisa absen sendiri dari HP. PIN awal dibuat otomatis dan wajib diganti jamaah saat pertama masuk.</p>' +
+      '<label class="l" for="mdUser">Username</label><input type="text" id="mdUser" maxlength="20" autocapitalize="none" spellcheck="false" value="' + esc(sarankanUsername(j)) + '">' +
+      '<p class="muted" style="margin:4px 0 12px;font-size:12px">3–20 karakter: huruf kecil, angka, titik atau garis bawah.</p>' +
+      '<button class="btn btn-w" data-md="buat">' + ikon('key', 'ic-s') + 'Buat akun &amp; PIN</button>';
+  } else {
+    h += '<div class="md-kv"><span>Username</span><b>@' + esc(a.username) + '</b></div>' +
+      '<div class="md-kv"><span>Status</span><b>' + (a.aktif ? 'Aktif' : 'Nonaktif') + '</b></div>' +
+      '<div class="md-kv"><span>PIN</span><b>' + (a.ganti ? 'PIN awal (belum diganti)' : 'Sudah diganti jamaah') + '</b></div>' +
+      '<div class="md-kv"><span>HP</span><b>' + (a.hp ? 'Terdaftar' : 'Belum ada') + '</b></div>' +
+      '<div class="md-kv"><span>Masuk terakhir</span><b>' + (a.login ? esc(tglPendek(a.login.slice(0, 10)) + ' ' + a.login.slice(11)) : '–') + '</b></div>' +
+      '<button class="btn2 btn-w" data-md="pin" style="margin-top:12px">' + ikon('key', 'ic-s') + 'Reset PIN (lupa PIN)</button>' +
+      '<button class="btn2 btn-w" data-md="hp" style="margin-top:8px"' + (a.hp ? '' : ' disabled') + '>' + ikon('phone', 'ic-s') + 'Reset HP (ganti HP)</button>' +
+      '<button class="btn2 btn-w" data-md="' + (a.aktif ? 'nonaktif' : 'aktif') + '" style="margin-top:8px">' + ikon(a.aktif ? 'lock' : 'check', 'ic-s') + (a.aktif ? 'Nonaktifkan akun' : 'Aktifkan lagi') + '</button>' +
+      '<p class="muted" style="margin:10px 0 0;font-size:12px">Reset PIN juga melepas HP lama. Reset HP: jamaah masuk lagi di HP baru dengan PIN yang sama.</p>';
+  }
+  $('mdBox').innerHTML = h + '</div>';
+}
+$('mdPanel').onclick = function (e) {
+  if (e.target === this) { tutupPanelAkunBack(); return; }
+  var b = e.target.closest('[data-md]'); if (!b || b.disabled) return;
+  var aksi = b.getAttribute('data-md'), id = MD.panelId, j = cariMd(id);
+  if (aksi === 'x') { tutupPanelAkunBack(); return; }
+  if (aksi === 'salinpin') { salinTeks(MD.teksPin).then(function () { toast('Teks disalin', 'ok'); }); return; }
+  if (aksi === 'buat') {
+    var u = ($('mdUser').value || '').trim().toLowerCase();
+    b.disabled = true;
+    denganProgres('Membuat akun...', function () { return call('buatAkunJamaah', S.token, id, u); }).then(function (r) {
+      j.akun = { username: r.username, aktif: true, ganti: true, hp: false, login: '' };
+      renderMandiri(); renderPanelAkun({ username: r.username, pin: r.pin, baru: true });
+    }).catch(function (e) { b.disabled = false; toast(e.message, 'err', 4500); });
+    return;
+  }
+  var tanya = { pin: 'Buat PIN awal baru untuk ' + j.nama + '? PIN lama tidak berlaku dan HP lama dilepas.',
+    hp: 'Lepas HP terdaftar ' + j.nama + '? Jamaah bisa masuk di HP baru dengan PIN yang sama.',
+    nonaktif: 'Nonaktifkan akun ' + j.nama + '? Jamaah langsung keluar dan tidak bisa masuk.', aktif: '' }[aksi];
+  if (tanya && !confirm(tanya)) return;
+  denganProgres('Menyimpan...', function () { return call('aturAkunJamaah', S.token, id, aksi); }).then(function (r) {
+    var a = j.akun;
+    if (aksi === 'pin') { a.ganti = true; a.hp = false; } else if (aksi === 'hp') a.hp = false; else a.aktif = aksi === 'aktif';
+    renderMandiri(); renderPanelAkun(aksi === 'pin' ? { username: r.username, pin: r.pin } : null);
+    if (aksi !== 'pin') toast({ hp: 'HP dilepas', aktif: 'Akun diaktifkan', nonaktif: 'Akun dinonaktifkan' }[aksi], 'ok');
+  }).catch(function (e) { toast(e.message, 'err', 4500); });
+};
+function salinTeks(t) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+  return new Promise(function (res) { var x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); } catch (e) {} x.remove(); res(); });
+}
+$('mdList').onclick = function (e) { var it = e.target.closest('.md-it'); if (it) bukaPanelAkun(it.getAttribute('data-id')); };
+$('mdChips').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; MD.filter = b.getAttribute('data-f'); renderAkunList(); };
+$('mdQ').addEventListener('input', function () { MD.q = this.value; renderAkunList(); });
+$('mdSalinLink').onclick = function () { salinTeks(linkPresensi()).then(function () { toast('Link disalin', 'ok'); }); };
+$('mdTab').onclick = function (e) { var b = e.target.closest('button'); if (b) gantiTabMd(b.getAttribute('data-t')); };
+$('btnMdKembali').onclick = function () { if (history.state && history.state.v === 'mandiri') history.back(); else tutupMandiri(); };
+$('mdAktif').onchange = function () {
+  var on = this.checked, d = MD.data, cb = this;
+  if (on && !d.titik.length) { cb.checked = false; toast('Gambar & simpan area presensi dulu.', 'warn', 3500); gantiTabMd('area'); return; }
+  denganProgres(on ? 'Mengaktifkan...' : 'Menonaktifkan...', function () { return call('simpanAreaPresensi', S.token, d.titik, d.toleransi, on); }).then(function (r) {
+    d.mandiri = r.mandiri; renderMandiri(); toast(on ? 'Presensi mandiri aktif' : 'Presensi mandiri nonaktif', 'ok');
+  }).catch(function (e) { cb.checked = !on; toast(e.message, 'err', 4500); });
+};
+function gantiTabMd(t) {
+  MD.tab = t;
+  Array.prototype.forEach.call($('mdTab').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
+  show($('mdAkunBox'), t === 'akun'); show($('mdAreaBox'), t === 'area');
+  if (t === 'area') bukaEditorArea();
+}
+
+/* ----- editor area (Leaflet + OpenStreetMap, dimuat hanya saat dibuka) ----- */
+var leafletJanji = null;
+function muatLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (leafletJanji) return leafletJanji;
+  leafletJanji = new Promise(function (res, rej) {
+    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(c);
+    var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    s.onload = function () { res(); }; s.onerror = function () { leafletJanji = null; rej(new Error('Peta tidak termuat. Periksa koneksi lalu coba lagi.')); };
+    document.head.appendChild(s);
+  });
+  return leafletJanji;
+}
+function luasTitik(titik) {
+  if (titik.length < 3) return 0;
+  var k = Math.PI / 180, R = 6371008.8, lat0 = titik[0][0], cos = Math.cos(lat0 * k);
+  var P = titik.map(function (t) { return [(t[1] - titik[0][1]) * k * R * cos, (t[0] - lat0) * k * R]; }), a = 0;
+  for (var i = 0, j = P.length - 1; i < P.length; j = i++) a += (P[j][0] + P[i][0]) * (P[j][1] - P[i][1]);
+  return Math.round(Math.abs(a / 2));
+}
+function bukaEditorArea() {
+  muatLeaflet().then(function () {
+    if (!MD.map) {
+      MD.map = L.map('mdPeta', { zoomControl: true, attributionControl: true });
+      MD.map.attributionControl.setPrefix(false);
+      MD.lyr.peta = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' });
+      MD.lyr.sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Citra &copy; Esri' });
+      MD.lyr.peta.addTo(MD.map);
+      MD.map.on('click', function (e) { MD.titik.push([+e.latlng.lat.toFixed(7), +e.latlng.lng.toFixed(7)]); MD.ubah = true; gambarArea(); });
+      MD.map.setView([-6.9175, 107.6191], 16);
+    }
+    setTimeout(function () {
+      MD.map.invalidateSize();
+      gambarArea(true);
+      if (!MD.titik.length && navigator.geolocation) navigator.geolocation.getCurrentPosition(function (p) { MD.map.setView([p.coords.latitude, p.coords.longitude], 18); }, function () {}, { enableHighAccuracy: true, timeout: 10000 });
+    }, 60);
+  }).catch(function (e) { toast(e.message, 'err', 4500); });
+}
+function gambarArea(fit) {
+  if (!MD.map) return;
+  MD.mk.forEach(function (m) { m.remove(); }); MD.mk = [];
+  if (MD.poly) { MD.poly.remove(); MD.poly = null; }
+  if (MD.titik.length >= 2) MD.poly = L.polygon(MD.titik, { color: '#ED0226', weight: 2.5, fillColor: '#ED0226', fillOpacity: MD.titik.length >= 3 ? 0.14 : 0, interactive: false }).addTo(MD.map);
+  MD.titik.forEach(function (t, i) {
+    var m = L.marker(t, { draggable: true, icon: L.divIcon({ className: '', html: '<div class="md-vx">' + (i + 1) + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) }).addTo(MD.map);
+    m.on('drag', function (e) { var ll = e.target.getLatLng(); MD.titik[i] = [+ll.lat.toFixed(7), +ll.lng.toFixed(7)]; if (MD.poly) MD.poly.setLatLngs(MD.titik); });
+    m.on('dragend', function () { MD.ubah = true; ringkasArea(); });
+    m.on('click', function () { if (confirm('Hapus titik ' + (i + 1) + '?')) { MD.titik.splice(i, 1); MD.ubah = true; gambarArea(); } });
+    MD.mk.push(m);
+  });
+  if (fit && MD.titik.length >= 2) MD.map.fitBounds(L.latLngBounds(MD.titik), { padding: [30, 30], maxZoom: 19 });
+  ringkasArea();
+}
+function ringkasArea() {
+  var n = MD.titik.length, L2 = luasTitik(MD.titik);
+  $('mdRing').textContent = n === 0 ? 'Belum ada titik — tap peta untuk mulai' : n < 3 ? n + ' titik · minimal 3 titik' : n + ' titik · ±' + L2.toLocaleString('id-ID') + ' m²' + (MD.ubah ? ' · belum disimpan' : '');
+  $('mdUndo').disabled = !n; $('mdHapusSemua').disabled = !n;
+}
+$('mdLyr').onclick = function (e) {
+  var b = e.target.closest('button'); if (!b || !MD.map) return;
+  var l = b.getAttribute('data-l'); if (l === MD.lyrAktif) return;
+  MD.lyr[MD.lyrAktif].remove(); MD.lyr[l].addTo(MD.map); MD.lyrAktif = l;
+  Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+};
+$('mdUndo').onclick = function () { MD.titik.pop(); MD.ubah = true; gambarArea(); };
+$('mdHapusSemua').onclick = function () { if (!confirm('Hapus semua titik area?')) return; MD.titik = []; MD.ubah = true; gambarArea(); };
+$('mdPosisi').onclick = function () {
+  if (!navigator.geolocation) { toast('HP tidak mendukung lokasi.', 'err'); return; }
+  var b = this; b.disabled = true; toast('Mengambil lokasi...', 'ok', 8000);
+  navigator.geolocation.getCurrentPosition(function (p) {
+    b.disabled = false;
+    MD.titik.push([+p.coords.latitude.toFixed(7), +p.coords.longitude.toFixed(7)]); MD.ubah = true; gambarArea();
+    if (MD.map) MD.map.setView([p.coords.latitude, p.coords.longitude], Math.max(MD.map.getZoom(), 18));
+    toast('Titik ' + MD.titik.length + ' ditambahkan (akurasi ±' + Math.round(p.coords.accuracy) + ' m)', p.coords.accuracy > 25 ? 'warn' : 'ok', 3500);
+  }, function (e) { b.disabled = false; toast(e.code === 1 ? 'Akses lokasi ditolak. Izinkan lokasi untuk situs ini.' : 'Lokasi belum terbaca, coba lagi.', 'err', 4000); },
+  { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+};
+$('mdTol').addEventListener('input', function () { MD.ubah = true; ringkasArea(); });
+$('mdSimpan').onclick = function () {
+  var d = MD.data, tol = Number($('mdTol').value);
+  if (MD.titik.length && MD.titik.length < 3) { toast('Area minimal 3 titik.', 'err'); return; }
+  if (!isFinite(tol) || tol < 0 || tol > 500) { toast('Toleransi GPS 0–500 meter.', 'err'); return; }
+  var aktif = d.mandiri && MD.titik.length >= 3;
+  denganProgres('Menyimpan area...', function () { return call('simpanAreaPresensi', S.token, MD.titik, tol, aktif); }).then(function (r) {
+    d.titik = r.titik; d.toleransi = r.toleransi; d.mandiri = r.mandiri; d.luas = r.luas; MD.titik = r.titik.map(function (t) { return t.slice(); }); MD.ubah = false;
+    renderMandiri(); gambarArea();
+    toast(r.titik.length ? 'Area tersimpan' + (r.mandiri ? '' : ' — aktifkan presensi mandiri di atas') : 'Area dihapus', 'ok', 3500);
+  }).catch(function (e) { toast(e.message, 'err', 4500); });
+};
+$('btnMandiri').onclick = bukaMandiri;
+
 /* Tombol ✕ untuk mengosongkan semua kolom pencarian nama/ID/sesi */
-['q', 'dashQ', 'susQ', 'spQ', 'kartuQ'].forEach(function (id) {
+['q', 'dashQ', 'susQ', 'spQ', 'kartuQ', 'mdQ'].forEach(function (id) {
   var inp = $(id); if (!inp) return;
   var w = document.createElement('span'); w.className = 'cari-wrap';
   w.style.margin = inp.style.margin; w.style.marginTop = inp.style.marginTop; inp.style.margin = '0';
@@ -2234,6 +2558,8 @@ $('btnKembali').onclick = function () { if (history.state && history.state.v ===
 window.addEventListener('popstate', function () {
   if (!$('rwPanel').classList.contains('hide')) { tutupRiwayat(); return; }
   if (!$('spPanel').classList.contains('hide')) { tutupPanelSesi(); return; }   // Back: tutup panel pilih sesi   // Back: tutup panel riwayat, tetap di Dashboard
+  if (!$('mdPanel').classList.contains('hide')) { tutupPanelAkun(); return; }   // Back: tutup panel akun jamaah, tetap di Presensi Mandiri
+  if (!$('vMandiri').classList.contains('hide')) tutupMandiri();
   if (!$('vKartu').classList.contains('hide')) tutupKartu();
   if (!$('vDash').classList.contains('hide')) tutupDash();
   if (!$('vSusulan').classList.contains('hide')) tutupSusulan();
