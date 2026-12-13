@@ -1,6 +1,6 @@
 # Panduan Pengurus — Absensi Pengajian BBK02
 
-Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **35**.
+Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **36**.
 
 > **Lebih suka melihat tampilan langsung?** Buka **tutorial interaktif** bergambar (langkah demi langkah, tombol ditandai):
 > https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html
@@ -163,7 +163,7 @@ Jamaah yang punya akun bisa absen sendiri dari HP-nya: **tap HADIR sekali** saat
 
 **Jamaah**
 1. Buka link, masuk dengan **username & PIN dari pengurus**, lalu buat **PIN baru** (6 angka, bukan berurutan/sama semua).
-2. Izinkan akses **lokasi**. Peta menampilkan area & nama masjid, jalan sekitar, dan posisi jamaah (bisa digeser/di-zoom; tombol fokus mengembalikan tampilan). Di area masjid, tombol **HADIR** aktif → tap sekali → *Hadir tercatat* (terlambat dihitung sama seperti scan).
+2. Izinkan akses **lokasi**. Peta menampilkan area & nama masjid dan posisi jamaah (bisa digeser/di-zoom; tombol fokus mengembalikan tampilan). Di area masjid, tombol **HADIR** aktif → tap sekali → *Hadir tercatat* (terlambat dihitung sama seperti scan).
 3. Tidak bisa hadir? **Ajukan izin** dengan alasan — hanya untuk sesi **hari ini**. Izin yang dikirim sebelum sesi dibuka diterapkan otomatis saat sesi dibuka. Ternyata bisa datang? Tap **Hadir** di area masjid; status berubah menjadi Hadir.
 4. **Rekap saya** menampilkan % kehadiran per bulan (bulan berjalan lebih dulu) dan status tiap sesi.
 5. Login bertahan **24 jam**.
