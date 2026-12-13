@@ -1,6 +1,6 @@
 # Panduan Pengurus — Absensi Pengajian BBK02
 
-Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **30**.
+Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **31**.
 
 > **Lebih suka melihat tampilan langsung?** Buka **tutorial interaktif** bergambar (langkah demi langkah, tombol ditandai):
 > https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html

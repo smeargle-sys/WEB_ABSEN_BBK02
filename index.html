@@ -335,6 +335,7 @@
   .md-link { margin-top:10px; }
   .md-url { font-family:ui-monospace, Menlo, monospace; font-size:12px; background:var(--grbg); border-radius:8px; padding:7px 9px; margin-top:4px; word-break:break-all; }
   .md-it { cursor:pointer; }
+  #mdBox .btn2:disabled { background:#F3F4F6; color:#9CA3AF; border-color:#E5E7EB; cursor:not-allowed; }
   .md-it:active { background:var(--navyl); }
   .md-it .nm { font-weight:600; }
   .md-it .sub { font-size:12px; color:var(--mut); }
@@ -350,8 +351,14 @@
   .md-tol { display:flex; align-items:flex-start; gap:10px; }
   .md-tol input { width:90px; flex:none; }
   .md-vx { width:24px; height:24px; border-radius:50%; background:#ED0226; color:#fff; border:2px solid #fff; font:700 12px/20px -apple-system, Arial, sans-serif; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,.4); }
-  .md-pin { text-align:center; margin:10px 0; }
-  .md-pin .u { font-size:15px; } .md-pin .p { font-size:34px; font-weight:800; letter-spacing:.18em; font-variant-numeric:tabular-nums; color:var(--navy); }
+  .md-pin { text-align:center; margin:4px 0 12px; }
+  .md-pin-hd { display:flex; align-items:center; justify-content:center; gap:6px; font-size:15px; font-weight:800; color:var(--ok); margin-bottom:10px; }
+  .md-pin-box { border:2px solid var(--navy); border-radius:14px; padding:12px; background:var(--navyl); }
+  .md-pin-box .lbl { font-size:12px; font-weight:800; letter-spacing:.08em; color:var(--mut); }
+  .md-pin-box .u { font-size:24px; font-weight:800; color:var(--ink); word-break:break-all; margin-top:2px; }
+  .md-pin-box .p { font-size:42px; font-weight:900; letter-spacing:.2em; font-variant-numeric:tabular-nums; color:var(--navy); line-height:1.15; margin-top:2px; padding-left:.2em; }
+  .md-pin-warn { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px; padding:9px 10px; border-radius:10px;
+                 background:var(--latebg); color:var(--late); font-size:14px; text-align:left; }
   .md-kv { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid #F0F0F0; font-size:14px; }
   .md-kv span { color:var(--mut); }
   .cari-wrap { position:relative; display:block; }
@@ -678,7 +685,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 30;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 31;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -2296,9 +2303,21 @@ function sarankanUsername(j) {
 }
 function bukaPanelAkun(id) {
   var j = cariMd(id); if (!j) return;
-  MD.panelId = id; renderPanelAkun();
+  MD.panelId = id; MD.hasilTampil = false; renderPanelAkun();
   show($('mdPanel'), true); document.body.classList.add('noscroll');
   history.pushState({ v: 'akun' }, '', '#akun');
+  segarkanAkunMd();
+}
+/* Status akun bisa berubah sejak halaman dibuka (mis. jamaah baru saja masuk dari HP-nya) -> ambil ulang di latar */
+function segarkanAkunMd() {
+  var sebelum = MD.panelId ? JSON.stringify((cariMd(MD.panelId) || {}).akun || null) : '';
+  call('mandiriAdmin', S.token).then(function (r) {
+    MD.data.daftar = r.daftar; MD.data.mandiri = r.mandiri;
+    renderMandiri();
+    // gambar ulang panel hanya bila status akunnya berubah (agar kolom username yang sedang diketik tidak terhapus)
+    if (MD.panelId && !MD.hasilTampil && !$('mdPanel').classList.contains('hide') &&
+        JSON.stringify((cariMd(MD.panelId) || {}).akun || null) !== sebelum) renderPanelAkun();
+  }).catch(function () {});
 }
 function tutupPanelAkun() { show($('mdPanel'), false); document.body.classList.remove('noscroll'); MD.panelId = null; }
 function tutupPanelAkunBack() { if (history.state && history.state.v === 'akun') history.back(); else tutupPanelAkun(); }
@@ -2308,14 +2327,27 @@ function kepalaPanel(j, sub) {
 }
 function renderPanelAkun(hasil) {
   var j = cariMd(MD.panelId); if (!j) return;
+  MD.hasilTampil = !!hasil;
   var a = j.akun, h = kepalaPanel(j, j.id + ' · ' + (j.jk === 'L' ? 'Pria' : 'Wanita')) + '<div class="rw-body">';
   if (hasil) {   // PIN baru: tampil sekali
     var url = linkPresensi();
-    var teks = "Assalamu'alaikum " + j.nama + '.\nAkun *Presensi Mandiri ' + (MD.data.kelompok || '') + '*:\n' + (url ? url + '\n' : '') +
-      'Username: *' + hasil.username + '*\nPIN awal: *' + hasil.pin + '*\n\nSaat pertama masuk Anda diminta membuat PIN baru. Satu akun hanya untuk satu HP. Jangan bagikan PIN ke orang lain.';
+    // format WhatsApp: *tebal*, _miring_
+    var teks = "Assalamu'alaikum *" + j.nama + '*\n\n' +
+      'Berikut akun *PRESENSI MANDIRI ' + String(MD.data.kelompok || '').toUpperCase() + '* Anda:\n\n' +
+      (url ? '*Link:* ' + url + '\n' : '') +
+      '*Username:* ' + hasil.username + '\n' +
+      '*PIN awal:* *' + hasil.pin + '*\n\n' +
+      '*Cara masuk:*\n' +
+      '1. Buka link di atas\n' +
+      '2. Isi *username* & *PIN awal*\n' +
+      '3. Buat *PIN baru* (6 angka) — PIN ini rahasia, *jangan dibagikan* ke siapa pun\n' +
+      '4. Izinkan akses *lokasi* agar tombol HADIR aktif di area masjid\n\n' +
+      '_Satu akun hanya untuk satu HP. Lupa PIN atau ganti HP? Hubungi pengurus._';
     MD.teksPin = teks;
-    h += '<div class="md-pin"><div class="muted">' + (hasil.baru ? 'Akun dibuat' : 'PIN awal baru') + '</div><div class="u">Username <b>@' + esc(hasil.username) + '</b></div><div class="p">' + esc(hasil.pin) + '</div>' +
-      '<div class="muted">PIN hanya ditampilkan sekali. Kirim sekarang ke jamaah.</div></div>' +
+    h += '<div class="md-pin"><div class="md-pin-hd">' + ikon('check', 'ic-s') + (hasil.baru ? 'Akun berhasil dibuat' : 'PIN awal baru dibuat') + '</div>' +
+      '<div class="md-pin-box"><div class="lbl">USERNAME</div><div class="u">' + esc(hasil.username) + '</div>' +
+      '<div class="lbl" style="margin-top:10px">PIN AWAL</div><div class="p">' + esc(hasil.pin) + '</div></div>' +
+      '<div class="md-pin-warn">' + ikon('alert', 'ic-s') + '<span><b>PIN hanya ditampilkan sekali.</b> Kirim sekarang ke jamaah.</span></div></div>' +
       '<a class="btn wa btn-w" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(teks) + '">' + ikon('chat', 'ic-s') + 'Kirim ke WhatsApp jamaah</a>' +
       '<div class="row2" style="margin-top:8px"><button class="btn2" data-md="salinpin">' + ikon('copy', 'ic-s') + 'Salin teks</button><button class="btn2" data-md="x">Selesai</button></div>';
   } else if (!a) {
@@ -2330,7 +2362,7 @@ function renderPanelAkun(hasil) {
       '<div class="md-kv"><span>HP</span><b>' + (a.hp ? 'Terdaftar' : 'Belum ada') + '</b></div>' +
       '<div class="md-kv"><span>Masuk terakhir</span><b>' + (a.login ? esc(tglPendek(a.login.slice(0, 10)) + ' ' + a.login.slice(11)) : '–') + '</b></div>' +
       '<button class="btn2 btn-w" data-md="pin" style="margin-top:12px">' + ikon('key', 'ic-s') + 'Reset PIN (lupa PIN)</button>' +
-      '<button class="btn2 btn-w" data-md="hp" style="margin-top:8px"' + (a.hp ? '' : ' disabled') + '>' + ikon('phone', 'ic-s') + 'Reset HP (ganti HP)</button>' +
+      '<button class="btn2 btn-w" data-md="hp" style="margin-top:8px"' + (a.hp ? '' : ' disabled') + '>' + ikon('phone', 'ic-s') + (a.hp ? 'Reset HP (ganti HP)' : 'Reset HP — belum ada HP terdaftar') + '</button>' +
       '<button class="btn2 btn-w" data-md="' + (a.aktif ? 'nonaktif' : 'aktif') + '" style="margin-top:8px">' + ikon(a.aktif ? 'lock' : 'check', 'ic-s') + (a.aktif ? 'Nonaktifkan akun' : 'Aktifkan lagi') + '</button>' +
       '<p class="muted" style="margin:10px 0 0;font-size:12px">Reset PIN juga melepas HP lama. Reset HP: jamaah masuk lagi di HP baru dengan PIN yang sama.</p>';
   }

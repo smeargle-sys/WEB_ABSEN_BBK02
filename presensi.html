@@ -70,12 +70,17 @@
   .tips { display:flex; flex-direction:column; gap:8px; font-size:13px; color:var(--mut); }
   .tips div { display:flex; gap:10px; align-items:flex-start; }
   .tips svg { color:var(--navy); margin-top:1px; }
-  .cek { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--mut2); margin-top:10px; }
+  .cek-j { font-size:14px; font-weight:800; color:var(--ink); margin-top:14px; }
+  .cek { display:flex; flex-direction:column; gap:6px; font-size:15px; font-weight:600; color:#4B5563; margin-top:6px; }
   .cek div { display:flex; align-items:center; gap:8px; }
-  .cek .y { color:var(--ok); }
+  .cek svg { color:#D1D5DB; stroke-width:3; }
+  .cek .y { color:var(--ok); font-weight:700; } .cek .y svg { color:var(--ok); }
+  .l-kuat { font-size:15px; font-weight:800; color:var(--ink); }
+  #vPin input[type=password] { font-size:26px; font-weight:800; letter-spacing:.4em; text-align:center; padding:10px 12px; }
+  .info-kuat { font-size:15px; line-height:1.45; color:#1E3A8A; }
 
   /* beranda */
-  .sesi { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .sesi { display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; }
   .sesi .j { font-size:15px; font-weight:700; }
   .peta-card { padding:0; overflow:hidden; border-radius:16px; }
   #peta { height:170px; background:#EEF1EE; }
@@ -195,12 +200,13 @@
   <section id="vPin" class="hide">
     <div class="hd"><div class="t"><div class="s">Langkah terakhir</div><h1>Buat PIN baru</h1></div></div>
     <main>
-      <div class="info"><svg class="ic"><use href="#i-shield"/></svg><span>Ini login pertama Anda. Ganti PIN dari pengurus dengan PIN pribadi yang hanya Anda ketahui.</span></div>
+      <div class="info info-kuat"><svg class="ic"><use href="#i-shield"/></svg><span><b>Ini login pertama Anda.</b><br>Ganti PIN dari pengurus dengan <b>PIN pribadi</b> yang hanya Anda ketahui. <b>Ingat baik-baik PIN baru ini</b> — dipakai setiap kali masuk.</span></div>
       <form class="card" id="fPin">
-        <label class="l" for="pBaru">PIN baru (6 angka)</label>
+        <label class="l l-kuat" for="pBaru">PIN baru (6 angka)</label>
         <input type="password" id="pBaru" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password">
-        <label class="l" for="pUlang" style="margin-top:10px">Ulangi PIN baru</label>
+        <label class="l l-kuat" for="pUlang" style="margin-top:12px">Ulangi PIN baru</label>
         <input type="password" id="pUlang" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password">
+        <div class="cek-j">Syarat PIN baru:</div>
         <div class="cek">
           <div id="c1"><svg class="ic"><use href="#i-check"/></svg>6 angka</div>
           <div id="c2"><svg class="ic"><use href="#i-check"/></svg>Bukan angka berurutan (123456) atau sama semua (111111)</div>
@@ -209,7 +215,7 @@
         <p class="msg" id="pMsg" role="alert"></p>
         <button class="btn" id="pBtn" type="submit" disabled>Simpan &amp; lanjut</button>
       </form>
-      <p class="muted center">Lupa PIN nanti? Pengurus bisa membuat PIN awal baru untuk Anda.</p>
+      <p class="center" style="font-size:14px;color:var(--mut);margin:0">Lupa PIN nanti? <b>Hubungi pengurus</b> untuk dibuatkan PIN awal baru.</p>
     </main>
   </section>
 
@@ -307,7 +313,7 @@
  * Lokasi HP dicek di SERVER terhadap area poligon; pengecekan di HP hanya untuk tampilan.
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 30;
+var VERSI_APP = 31;
 var K_TOKEN = 'presensi_token', K_HP = 'presensi_hp', K_USER = 'presensi_user';
 var ST = { token: null, info: null, akun: null, rekap: null, bulan: '', view: 'home', pos: null, posErr: null, watch: null, hadirBusy: false, alasan: '', infoT: null };
 
@@ -402,7 +408,6 @@ $('fMasuk').onsubmit = function (ev) {
 };
 function keluar(pesan) {
   ST.token = null; ST.info = null; ST.rekap = null; simpan(K_TOKEN, null);
-  clearInterval(ST.infoT);
   $('mMsg').textContent = pesan || '';
   $('mUser').value = ambil(K_USER) || '';
   progres(false); tampil('masuk');
@@ -436,13 +441,24 @@ function cekVersi(v) {
     location.replace(location.pathname + '?v=' + v);
   }
 }
+/* Segarkan status di beranda: tiap 20 dtk bila hari ini ada jadwal tapi sesi belum dibuka, selain itu tiap 60 dtk.
+   Dicek tiap 5 dtk (murah, tanpa panggilan server) agar berlaku juga setelah login/keluar-masuk tanpa memuat ulang halaman. */
+function segarOtomatis() {
+  if (!ST.token || ST.view !== 'home' || document.hidden || ST.hadirBusy || ST.memuatInfo) return;
+  var r = ST.info, tunggu = r && !r.sesi && r.jadwal && r.jadwal.berikut && r.jadwal.berikut.hariIni;
+  if (Date.now() - (ST.infoAt || 0) < (tunggu ? 20000 : 60000)) return;
+  muatInfo(true).catch(function () {});
+}
 function muatInfo(senyap) {
+  ST.memuatInfo = true;
   return call('jInfo', [ST.token], { ms: 20000 }).then(function (r) {
+    ST.memuatInfo = false; ST.infoAt = Date.now();
     ST.info = r; ST.akun = r.akun; cekVersi(r.versiServer);
     if (r.gantiPin) { tampil('pin'); return r; }
     renderHome(); return r;
-  }).catch(function (e) { if (!senyap) toast(e.message, 'err', 4000); throw e; });
+  }).catch(function (e) { ST.memuatInfo = false; ST.infoAt = Date.now(); if (!senyap) toast(e.message, 'err', 4000); throw e; });
 }
+$('hSesi').onclick = function () { if (!ST.memuatInfo) { toast('Memperbarui...'); muatInfo(false).catch(function () {}); } };
 function labelSesi(s) { return (s.hari || '') + ', ' + tglPendek(s.tanggal) + (s.ket ? ' · ' + s.ket : ''); }
 function renderHome() {
   var r = ST.info; if (!r) return;
@@ -564,52 +580,71 @@ function renderLokasi() {
 }
 
 /* ---------- peta (Leaflet + OpenStreetMap) ---------- */
-var PETA = { map: null, poly: null, me: null, acc: null, kunci: '' };
+var PETA = { map: null, poly: null, me: null, acc: null, kunci: '', lebar: 0, tinggi: 0, tungguL: 0 };
+/* Peta HANYA dibuat saat kotaknya sudah tampil & berukuran (peta yang dibuat di halaman tersembunyi salah menghitung zoom/posisi).
+   Setiap ukuran kotak berubah (halaman tampil, HP diputar, keyboard), peta diukur ulang & difokuskan lagi ke area masjid. */
 function petaArea() {
   var r = ST.info; if (!r) return;
   var titik = (r.area && r.area.titik) || [];
-  if (titik.length < 3) return;
-  if (!window.L) {   // Leaflet belum termuat / gagal dimuat dari CDN
-    if (!PETA.tunggu) { PETA.tunggu = 1; setTimeout(function () { PETA.tunggu = 0; if (window.L) petaArea(); else { $('peta').className = 'gagal'; $('peta').textContent = 'Peta tidak termuat (koneksi). Tombol Hadir tetap bisa dipakai.'; } }, 4000); }
+  var el = $('peta');
+  if (titik.length < 3 || !el.offsetWidth || !el.offsetHeight) return;   // belum tampil: dipanggil lagi oleh pemantau ukuran
+  if (!window.L) {   // Leaflet belum selesai dimuat dari CDN: cek lagi tiap 0,3 dtk, maksimal ±10 dtk
+    if (!PETA.tungguL) {
+      var n = 0;
+      PETA.tungguL = setInterval(function () {
+        if (window.L) { clearInterval(PETA.tungguL); PETA.tungguL = 0; petaArea(); }
+        else if (++n > 33) { clearInterval(PETA.tungguL); PETA.tungguL = 0; el.className = 'gagal'; el.textContent = 'Peta tidak termuat (koneksi). Tombol Hadir tetap bisa dipakai.'; }
+      }, 300);
+    }
     return;
   }
   if (!PETA.map) {
-    $('peta').className = ''; $('peta').textContent = '';
-    PETA.map = L.map('peta', { zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(PETA.map);
+    el.className = ''; el.textContent = '';
+    PETA.map = L.map(el, { zoomControl: false, attributionControl: true, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomSnap: 0.25 });
+    // zoom 20 = perbesaran dari gambar zoom 19 (batas OSM) agar area masjid yang kecil tetap memenuhi kotak peta
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, maxNativeZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(PETA.map);
     PETA.map.attributionControl.setPrefix(false);
+    PETA.lebar = el.offsetWidth; PETA.tinggi = el.offsetHeight;
   }
   var kunci = JSON.stringify(titik);
   if (kunci !== PETA.kunci) {
     PETA.kunci = kunci;
     if (PETA.poly) PETA.poly.remove();
-    PETA.poly = L.polygon(titik, { color: '#ED0226', weight: 2.5, fillColor: '#ED0226', fillOpacity: 0.12 }).addTo(PETA.map);
-    petaFit();
+    PETA.poly = L.polygon(titik, { color: '#ED0226', weight: 2.5, fillColor: '#ED0226', fillOpacity: 0.12, interactive: false }).addTo(PETA.map);
   }
+  petaPosisi(true);   // posisi yang sudah terbaca sebelum peta siap langsung digambar
+  petaFit();
 }
+/** Fokus: area masjid (+ posisi jamaah bila tidak jauh). Jamaah jauh (>300 m) -> tampilkan area saja agar tetap jelas. */
 function petaFit() {
   if (!PETA.map || !PETA.poly) return;
-  var b = PETA.poly.getBounds();
+  var b = L.latLngBounds(PETA.poly.getLatLngs()[0]);
   if (ST.pos) {
     var g = jarakKeArea(ST.pos.lat, ST.pos.lng, ST.info.area.titik);
-    if (g.jarak < 1500) b = b.extend([ST.pos.lat, ST.pos.lng]);   // sangat jauh: tampilkan area saja
+    if (g.jarak <= 300) b.extend([ST.pos.lat, ST.pos.lng]);
   }
-  PETA.map.fitBounds(b, { padding: [22, 22], maxZoom: 19, animate: false });
+  PETA.map.fitBounds(b, { padding: [26, 26], maxZoom: 20, animate: false });
 }
-function petaPosisi() {
+function petaPosisi(tanpaFit) {
   if (!PETA.map || !ST.pos) return;
-  var ll = [ST.pos.lat, ST.pos.lng];
+  var ll = [ST.pos.lat, ST.pos.lng], rad = Math.min(ST.pos.acc, 2000);
   if (!PETA.me) {
-    PETA.acc = L.circle(ll, { radius: ST.pos.acc, color: '#2563EB', weight: 1, fillColor: '#2563EB', fillOpacity: 0.14, interactive: false }).addTo(PETA.map);
+    PETA.acc = L.circle(ll, { radius: rad, color: '#2563EB', weight: 1, fillColor: '#2563EB', fillOpacity: 0.14, interactive: false }).addTo(PETA.map);
     PETA.me = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2.5, fillColor: '#2563EB', fillOpacity: 1, interactive: false }).addTo(PETA.map);
-    petaFit();
-  } else {
-    PETA.me.setLatLng(ll); PETA.acc.setLatLng(ll).setRadius(Math.min(ST.pos.acc, 2000));
-    var bb = PETA.map.getBounds();
-    if (!bb.contains(ll)) petaFit();
-  }
+  } else { PETA.me.setLatLng(ll); PETA.acc.setLatLng(ll).setRadius(rad); }
+  if (!tanpaFit) petaFit();   // peta tidak bisa digeser, jadi selalu ikut fokus ulang (area + posisi terbaru)
 }
-function petaUkur() { if (PETA.map) { PETA.map.invalidateSize(); petaFit(); } }
+function petaUkur() {
+  var el = $('peta');
+  if (!el.offsetWidth || !el.offsetHeight) return;
+  if (!PETA.map) { petaArea(); return; }
+  if (el.offsetWidth !== PETA.lebar || el.offsetHeight !== PETA.tinggi) {
+    PETA.lebar = el.offsetWidth; PETA.tinggi = el.offsetHeight;
+    PETA.map.invalidateSize({ pan: false });
+  }
+  petaFit();
+}
+if (window.ResizeObserver) new ResizeObserver(function () { petaUkur(); }).observe($('peta'));
 
 /* ---------- HADIR ---------- */
 $('btnHadir').onclick = function () {
@@ -729,6 +764,7 @@ window.addEventListener('resize', function () { setTimeout(petaUkur, 100); });
   if (location.hash || /[?&]v=/.test(location.search)) history.replaceState(null, '', location.pathname);
   $('mUser').value = ambil(K_USER) || '';
   ST.token = ambil(K_TOKEN);
+  ST.infoT = setInterval(segarOtomatis, 5000);
   if (!ST.token) { tampil('masuk'); return; }
   progres('Memuat...');
   muatInfo(true).then(function (r) { progres(false); if (!r.gantiPin) tampil('home'); })
@@ -738,8 +774,6 @@ window.addEventListener('resize', function () { setTimeout(petaUkur, 100); });
       tampil('masuk'); $('mMsg').textContent = e.jaringan ? 'Tidak ada koneksi. Periksa internet lalu coba lagi.' : e.message;
       if (e.jaringan) { ST.token = ambil(K_TOKEN); }
     });
-  // segarkan status tiap 60 dtk (mis. menunggu sesi dibuka)
-  ST.infoT = setInterval(function () { if (ST.token && ST.view === 'home' && !document.hidden && !ST.hadirBusy) muatInfo(true).catch(function () {}); }, 60000);
 })();
 </script>
 </body>
