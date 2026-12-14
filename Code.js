@@ -61,7 +61,7 @@ const AX = { KEY: 0, SESI: 1, TGL: 2, ID: 3, NAMA: 4, JK: 5, STATUS: 6, METODE: 
 
 // Naikkan angka ini setiap kali Code.gs diubah. Web app akan memperingatkan jika server masih versi lama
 // (artinya lupa: Deploy -> Kelola deployment -> Edit -> Versi baru).
-const VERSI_SERVER = 42;
+const VERSI_SERVER = 43;
 
 const SENSUS_ID_DEFAULT = '1jgTL5COMzaDnvnnOTL_0DhQOlycHFaSS7HavLhR7IW0'; // file "SENSUS BBK02 Dashboard"
 
@@ -2046,6 +2046,12 @@ function tabel_(sh, row, col, title, headers, rows, pctCols) {
     return;
   }
   sh.getRange(row + 2, col, rows.length, headers.length).setValues(rows);
+  // Kolom angka biasa (jumlah hadir/izin/alpa, no, dst.) SELALU format bilangan bulat — jangan mewarisi format lama sel
+  // (mis. format % dari tampilan sebelumnya membuat 117 tampil "11700.0%").
+  headers.forEach((h, c) => {
+    if ((pctCols || []).indexOf(c) >= 0) return;
+    if (rows.every(r => typeof r[c] === 'number' || r[c] === '' || r[c] === '-')) sh.getRange(row + 2, col + c, rows.length, 1).setNumberFormat('0');
+  });
   (pctCols || []).forEach(c => sh.getRange(row + 2, col + c, rows.length, 1).setNumberFormat('0.0%'));
   sh.getRange(row + 1, col, rows.length + 1, headers.length)
     .setBorder(true, true, true, true, true, true, '#cccccc', SpreadsheetApp.BorderStyle.SOLID);
@@ -2089,6 +2095,7 @@ function renderDashboard_(sh, R, set, awal, akhir, jkLabel, tampil) {
     .setFontSize(9).setFontColor('#555555').setWrap(true).setVerticalAlignment('bottom');
   sh.getRange(8, 2, 1, 9).setValues([[k.sesi, k.jamaah, pv_(k.pct), pv_(k.pctL), pv_(k.pctP), k.baik, k.perhatian, k.kurang, pv_(k.pctTepat)]])
     .setFontSize(16).setFontWeight('bold').setHorizontalAlignment('left');
+  sh.getRange(8, 2, 1, 2).setNumberFormat('0'); sh.getRange(8, 7, 1, 3).setNumberFormat('0');
   sh.getRange(8, 4, 1, 3).setNumberFormat('0.0%');
   sh.getRange(8, 10).setNumberFormat('0.0%').setFontColor('#7c5a00');
   sh.getRange(7, 2, 2, 9).setBackground('#f1f8f4');
