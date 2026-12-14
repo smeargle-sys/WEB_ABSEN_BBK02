@@ -379,31 +379,7 @@
   .kartu .ki { font-family:monospace; font-size:9px; color:var(--mut); }
   .kartu img { width:140px; height:140px; image-rendering:pixelated; }
   .kartu .kbag { margin-top:8px; width:100%; padding:7px 8px; font-size:13px; }
-  /* Cetak / PDF rekap kehadiran per jamaah (Dashboard) */
-  #cetakRekap { display:none; }
-  .rk { font:10.5px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; color:#111827; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  .rk.kecil { font-size:9px; }
-  .rk h1 { font-size:16px; margin:0 0 2px; color:#1F2A5A; }
-  .rk .meta { color:#4B5563; margin:0 0 6px; }
-  .rk .leg { margin:0 0 8px; }
-  .rk .leg span { display:inline-block; margin-right:10px; padding:1px 7px; border-radius:4px; font-weight:700; }
-  .rk table { width:100%; border-collapse:collapse; }
-  .rk thead { display:table-header-group; }
-  .rk th { background:#1F2A5A; color:#fff; font-weight:700; padding:5px 6px; text-align:left; border:1px solid #1F2A5A; }
-  .rk td { border:1px solid #D1D5DB; padding:4px 6px; vertical-align:top; }
-  .rk tr { break-inside:avoid; page-break-inside:avoid; }
-  .rk .no { text-align:right; width:1%; color:#6B7280; white-space:nowrap; }
-  .rk .nm b { display:block; } .rk .nm small { color:#6B7280; }
-  .rk .bl small { display:block; font-weight:800; margin-top:1px; }
-  .rk .pc { text-align:center; font-weight:800; white-space:nowrap; width:1%; }
-  .rk .pc small { display:block; font-weight:600; font-size:.85em; }
-  .rk .baik { background:#DCFCE7; color:#166534; } .rk .perh { background:#FEF3C7; color:#92400E; }
-  .rk .kur { background:#FEE2E2; color:#991B1B; } .rk .x { background:#F3F4F6; color:#6B7280; }
-  .rk td.bl.baik, .rk td.bl.perh, .rk td.bl.kur { color:#111827; }
-  .rk .kaki { margin-top:8px; color:#374151; }
   @media print {
-    body.cetak-rekap > *:not(#cetakRekap) { display:none !important; }
-    body.cetak-rekap #cetakRekap { display:block !important; }
     header, .noprint, #toast { display:none !important; }
     body { background:#fff; }
     main { max-width:none; padding:0; }
@@ -594,7 +570,7 @@
       <div class="ct">Rekap per Jamaah<span class="muted" id="dashJamN"></span></div>
       <div class="chips" id="dashChips"><button data-f="semua" class="on">Semua</button><button data-f="perhatian">Kurang &amp; Perlu Perhatian</button><button data-f="telat">Sering Terlambat</button></div>
       <input type="text" id="dashQ" placeholder="Cari nama atau ID" style="margin:6px 0 4px">
-      <button class="btn2 btn-w" id="btnDashPdf" style="margin:4px 0 6px"><span data-ic="printer" class="ic-s"></span>Cetak / PDF rekap jamaah</button>
+      <button class="btn2 btn-w" id="btnDashPdf" style="margin:4px 0 6px"><span data-ic="share" class="ic-s"></span>Export &amp; bagikan PDF rekap jamaah</button>
       <div class="list dl" id="dashJam"></div>
       <p class="muted" id="dashCatatan" style="margin:8px 0 0"></p>
     </div>
@@ -697,6 +673,17 @@
   </section>
 
   <!-- PRATINJAU GAMBAR KARTU (jika perangkat tidak mendukung "Bagikan") -->
+  <div id="pdfPanel" class="ov hide noprint" role="dialog" aria-modal="true" aria-label="PDF rekap jamaah">
+    <div class="ov-box" style="max-width:340px;text-align:left">
+      <b style="font-size:16px">PDF rekap siap</b>
+      <p class="muted" id="pdfInfo" style="margin:6px 0 12px;word-break:break-word"></p>
+      <button class="btn btn-w hide" id="pdfBagikan" style="margin-bottom:8px"><span data-ic="share" class="ic-s"></span>Bagikan PDF</button>
+      <div class="row2">
+        <a class="btn2" id="pdfUnduh" download><span data-ic="download" class="ic-s"></span>Unduh</a>
+        <button class="btn2" id="pdfTutup">Tutup</button>
+      </div>
+    </div>
+  </div>
   <div id="kartuPrev" class="ov hide noprint" role="dialog" aria-modal="true">
     <div class="ov-box" style="max-width:360px">
       <img id="kartuPrevImg" alt="Kartu QR" style="width:100%;border-radius:12px;border:1px solid var(--bd)">
@@ -730,7 +717,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 41;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 42;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -1843,6 +1830,7 @@ function tutupDash() { show($('vDash'), false); show($('vAbsen'), true); }
 function muatDash() {
   return denganProgres('Menghitung dashboard...', function () { return call('dashboard', S.token, D.awal, D.akhir, D.jk); }).then(function (r) {
     D.data = r; D.awal = r.awal; D.akhir = r.akhir; D.jk = r.jk; D.tip = r.sesi.length - 1;
+    muatJsPdf().catch(function () {});   // siapkan pustaka PDF agar tombol Export langsung membuka menu bagikan
     renderDash();
     return true;
   }).catch(function (e) { toast('Dashboard belum bisa dimuat: ' + e.message, 'err', 4500); return false; });
@@ -1963,61 +1951,145 @@ function rekapBulanJamaah(j, d) {
   });
   return m;
 }
-function htmlRekapPdf(daftar) {
+/* PDF dibuat langsung di HP dengan jsPDF + AutoTable (MIT), dimuat dari CDN saat dashboard dibuka. */
+var JSPDF_JS = ['https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js'];
+var jsPdfJanji = null;
+function jsPdfSiap() { return !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable); }
+function muatJsPdf() {
+  if (jsPdfSiap()) return Promise.resolve();
+  if (jsPdfJanji) return jsPdfJanji;
+  function skrip(src) {
+    return new Promise(function (ok, gagal) {
+      var sc = document.createElement('script'); sc.src = src; sc.async = false;
+      sc.onload = ok; sc.onerror = function () { gagal(new Error('Pustaka PDF tidak termuat (cek internet).')); };
+      document.head.appendChild(sc);
+    });
+  }
+  jsPdfJanji = skrip(JSPDF_JS[0]).then(function () { return skrip(JSPDF_JS[1]); })
+    .then(function () { if (!jsPdfSiap()) throw new Error('Pustaka PDF tidak lengkap.'); })
+    .catch(function (e) { jsPdfJanji = null; throw e; });
+  return jsPdfJanji;
+}
+/** Huruf standar PDF (Helvetica) hanya mendukung Latin dasar: ganti karakter lain agar tidak jadi kotak. */
+function pdfTeks(t) {
+  return String(t == null ? '' : t).replace(/[≥]/g, '>=').replace(/[≤]/g, '<=').replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+    .replace(/[^\x20-\x7E -ÿ–—\n]/g, '');
+}
+var WARNA_PDF = { baik: [[220, 252, 231], [22, 101, 52]], perh: [[254, 243, 199], [146, 64, 14]], kur: [[254, 226, 226], [153, 27, 27]], x: [[243, 244, 246], [107, 114, 128]] };
+function buatPdfRekap(daftar) {
   var d = D.data, a = d.aturan;
   var lbl = {}; d.bulanTersedia.forEach(function (b) { lbl[b.v] = b.label; });
   var periode = (lbl[d.awal] || d.awal) + (d.akhir !== d.awal ? ' – ' + (lbl[d.akhir] || d.akhir) : '');
   var chip = { semua: 'Semua jamaah', perhatian: 'Kurang & Perlu Perhatian', telat: 'Sering Terlambat' }[D.filter] || 'Semua jamaah';
   var jk = d.jk === 'L' ? 'Pria' : d.jk === 'P' ? 'Wanita' : 'Pria & Wanita';
-  var n = { 'Baik': 0, 'Perlu Perhatian': 0, 'Kurang': 0 };
-  var baris = daftar.map(function (j, i) {
-    var m = rekapBulanJamaah(j, d);
+  var lanskap = d.bulan.length > 2, kecil = d.bulan.length > 4;
+  var doc = new window.jspdf.jsPDF({ orientation: lanskap ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+  var W = doc.internal.pageSize.getWidth(), M = 10, y = 14;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(31, 42, 90);
+  doc.text(pdfTeks('Rekap Kehadiran Jamaah — ' + (S.kelompok || '')), M, y);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(75, 85, 99);
+  y += 5.5; doc.text(pdfTeks('Periode ' + periode + ' · ' + d.ringkas.sesi + ' sesi · ' + jk + ' · Tampilkan: ' + chip +
+    (D.q.trim() ? ' · Pencarian: "' + D.q.trim() + '"' : '') + ' · ' + daftar.length + ' jamaah'), M, y);
+  y += 4.2; doc.text(pdfTeks('Dibuat ' + new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + ' oleh ' + S.petugas.nama +
+    ' · Data sesi yang sudah ditutup' + (a.izinHadir ? ' · Izin dihitung hadir' : '')), M, y);
+  // keterangan warna ambang
+  y += 3; var x = M; doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
+  [['baik', 'Baik >= ' + a.ambangPerhatian + '%'], ['perh', 'Perlu perhatian ' + a.ambangKurang + '–' + a.ambangPerhatian + '%'], ['kur', 'Kurang < ' + a.ambangKurang + '%']].forEach(function (k) {
+    var w = doc.getTextWidth(pdfTeks(k[1])) + 5, c = WARNA_PDF[k[0]];
+    doc.setFillColor(c[0][0], c[0][1], c[0][2]); doc.roundedRect(x, y, w, 5, 1, 1, 'F');
+    doc.setTextColor(c[1][0], c[1][1], c[1][2]); doc.text(pdfTeks(k[1]), x + 2.5, y + 3.6); x += w + 3;
+  });
+  y += 8;
+  var warnaSel = [], n = { 'Baik': 0, 'Perlu Perhatian': 0, 'Kurang': 0 };
+  var body = daftar.map(function (j, i) {
+    var m = rekapBulanJamaah(j, d), warna = [null, null];
     if (n.hasOwnProperty(j.kategori)) n[j.kategori]++;
     var kol = d.bulan.map(function (b) {
-      var x = m[b.bulan];
-      if (!x.ada) return '<td class="bl x">–</td>';
-      var k = kategoriPct(x.pct, a);
-      return '<td class="bl ' + kelasKategori(k) + '">Hadir ' + x.h + (x.t ? ' (telat ' + x.t + ')' : '') + ', Izin ' + x.i + ', Alpa ' + x.a +
-        (x.x ? ', Dikecualikan ' + x.x : '') + '<small>' + pctTxt(x.pct) + '</small></td>';
-    }).join('');
-    return '<tr><td class="no">' + (i + 1) + '</td><td class="nm"><b>' + esc(j.nama) + '</b><small>' + esc(j.id) + ' · ' + (j.jk === 'L' ? 'Pria' : 'Wanita') + '</small></td>' + kol +
-      '<td class="pc ' + kelasKategori(j.kategori) + '">' + pctTxt(j.pct) + '<small>' + esc(j.kategori) + '</small></td></tr>';
-  }).join('');
-  var meta = 'Periode <b>' + esc(periode) + '</b> · ' + d.ringkas.sesi + ' sesi · ' + esc(jk) + ' · Tampilkan: <b>' + esc(chip) + '</b>' +
-    (D.q.trim() ? ' · Pencarian: "' + esc(D.q.trim()) + '"' : '') + ' · ' + daftar.length + ' jamaah';
-  return '<div class="rk' + (d.bulan.length > 4 ? ' kecil' : '') + '">' +
-    '<h1>Rekap Kehadiran Jamaah — ' + esc(S.kelompok || '') + '</h1>' +
-    '<p class="meta">' + meta + '<br>Dicetak ' + esc(new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })) + ' oleh ' + esc(S.petugas.nama) +
-    ' · Data sesi yang sudah ditutup' + (a.izinHadir ? ' · Izin dihitung hadir' : '') + '</p>' +
-    '<p class="leg"><span class="baik">Baik ≥ ' + a.ambangPerhatian + '%</span><span class="perh">Perlu perhatian ' + a.ambangKurang + '–' + a.ambangPerhatian + '%</span><span class="kur">Kurang &lt; ' + a.ambangKurang + '%</span></p>' +
-    '<table><thead><tr><th>No</th><th>Nama Jamaah</th>' + d.bulan.map(function (b) { return '<th>' + esc(b.label) + '</th>'; }).join('') + '<th>% Kehadiran</th></tr></thead><tbody>' + baris + '</tbody></table>' +
-    '<p class="kaki">Baik ' + n['Baik'] + ' · Perlu perhatian ' + n['Perlu Perhatian'] + ' · Kurang ' + n['Kurang'] +
-    ' · Rata-rata kehadiran periode (' + esc(jk) + '): <b>' + pctTxt(d.ringkas.pct) + '</b>' +
-    (D.filter === 'telat' ? ' · Sering terlambat = ≥ ' + a.seringTelat + '% kehadirannya setelah ' + esc(a.batasTepat) : ' · Urut dari kehadiran terendah') + '</p></div>';
+      var v = m[b.bulan];
+      if (!v.ada) { warna.push('x'); return '–'; }
+      warna.push(kelasKategori(kategoriPct(v.pct, a)));
+      return 'Hadir ' + v.h + (v.t ? ' (telat ' + v.t + ')' : '') + ', Izin ' + v.i + ', Alpa ' + v.a + (v.x ? ', Dikecualikan ' + v.x : '') + '\n' + pctTxt(v.pct);
+    });
+    warna.push(kelasKategori(j.kategori)); warnaSel.push(warna);
+    return [String(i + 1), pdfTeks(j.nama) + '\n' + j.id + ' · ' + (j.jk === 'L' ? 'Pria' : 'Wanita')].concat(kol.map(pdfTeks), [pctTxt(j.pct) + '\n' + j.kategori]);
+  });
+  var akhir = d.bulan.length + 2, cs = {};
+  cs[0] = { halign: 'right', cellWidth: 8, textColor: [107, 114, 128] };
+  cs[1] = { cellWidth: lanskap ? 44 : 42 };
+  cs[akhir] = { halign: 'center', fontStyle: 'bold', cellWidth: 25 };
+  doc.autoTable({
+    startY: y, margin: { left: M, right: M, top: 12, bottom: 12 },
+    head: [['No', 'Nama Jamaah'].concat(d.bulan.map(function (b) { return pdfTeks(b.label); }), ['% Kehadiran'])],
+    body: body, theme: 'grid', showHead: 'everyPage', rowPageBreak: 'avoid',
+    styles: { font: 'helvetica', fontSize: kecil ? 7 : 8, cellPadding: 1.6, lineColor: [209, 213, 219], lineWidth: 0.2, textColor: [17, 24, 39], valign: 'top' },
+    headStyles: { fillColor: [31, 42, 90], textColor: 255, fontStyle: 'bold', lineColor: [31, 42, 90] },
+    columnStyles: cs,
+    didParseCell: function (h) {
+      if (h.section !== 'body') return;
+      var k = warnaSel[h.row.index][h.column.index]; if (!k) return;
+      var c = WARNA_PDF[k]; h.cell.styles.fillColor = c[0];
+      if (h.column.index === akhir || k === 'x') h.cell.styles.textColor = c[1];
+    },
+    didDrawPage: function () {
+      var H = doc.internal.pageSize.getHeight();
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(107, 114, 128);
+      doc.text(pdfTeks('Rekap Kehadiran ' + (S.kelompok || '') + ' · ' + periode), M, H - 6);
+      doc.text('Halaman ' + doc.internal.getNumberOfPages(), W - M, H - 6, { align: 'right' });
+    }
+  });
+  var yk = doc.lastAutoTable.finalY + 5, H = doc.internal.pageSize.getHeight();
+  if (yk > H - 16) { doc.addPage(); yk = 16; }
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(55, 65, 81);
+  doc.text(pdfTeks('Baik ' + n['Baik'] + ' · Perlu perhatian ' + n['Perlu Perhatian'] + ' · Kurang ' + n['Kurang'] +
+    ' · Rata-rata kehadiran periode (' + jk + '): ' + pctTxt(d.ringkas.pct) +
+    (D.filter === 'telat' ? ' · Sering terlambat = >= ' + a.seringTelat + '% kehadirannya setelah ' + a.batasTepat : ' · Urut dari kehadiran terendah')), M, yk, { maxWidth: W - 2 * M });
+  var namaFile = ('Rekap-Kehadiran-' + (S.kelompok || '') + '-' + d.awal + (d.akhir !== d.awal ? '-sd-' + d.akhir : '') +
+    (D.filter !== 'semua' ? '-' + D.filter : '') + (d.jk !== 'Semua' ? '-' + jk : '')).replace(/[^A-Za-z0-9-]+/g, '-') + '.pdf';
+  var blob = doc.output('blob');
+  return { blob: blob, namaFile: namaFile, halaman: doc.internal.getNumberOfPages(), judul: 'Rekap Kehadiran ' + (S.kelompok || '') + ' ' + periode,
+    teks: 'Rekap kehadiran jamaah ' + (S.kelompok || '') + ' periode ' + periode + ' (' + chip + ', ' + jk + ').', jumlah: daftar.length };
 }
-function cetakRekapPdf() {
+var PDFR = null;
+function exportPdfRekap() {
   var d = D.data; if (!d) return;
   if (!d.bulan.length) { toast('Belum ada sesi yang ditutup pada periode ini.', 'err', 3500); return; }
   var daftar = daftarDashJamaah();
-  if (!daftar.length) { toast('Tidak ada jamaah yang cocok untuk dicetak.', 'err', 3500); return; }
-  $('cetakRekap').innerHTML = htmlRekapPdf(daftar);
-  var gaya = document.createElement('style'); gaya.id = 'rkPage';
-  gaya.textContent = '@page { size: A4 ' + (d.bulan.length > 2 ? 'landscape' : 'portrait') + '; margin: 10mm; }';
-  document.head.appendChild(gaya);
-  var judul = document.title;
-  document.title = 'Rekap Kehadiran ' + (S.kelompok || '') + ' ' + d.awal + (d.akhir !== d.awal ? ' sd ' + d.akhir : '');   // = nama file PDF
-  document.body.classList.add('cetak-rekap');
-  var beres = false;
-  function selesai() {
-    if (beres) return; beres = true;
-    document.body.classList.remove('cetak-rekap'); document.title = judul;
-    if (gaya.parentNode) gaya.parentNode.removeChild(gaya);
-    window.removeEventListener('afterprint', selesai);
+  if (!daftar.length) { toast('Tidak ada jamaah yang cocok untuk di-export.', 'err', 3500); return; }
+  function jadi(langsung) {
+    var r;
+    try { r = buatPdfRekap(daftar); } catch (e) { toast('PDF gagal dibuat: ' + e.message, 'err', 5000); return; }
+    var file = null; try { file = new File([r.blob], r.namaFile, { type: 'application/pdf' }); } catch (e) { file = null; }
+    if (PDFR && PDFR.url) URL.revokeObjectURL(PDFR.url);
+    PDFR = r; r.file = file; r.url = URL.createObjectURL(r.blob);
+    // Pustaka sudah siap -> menu bagikan dibuka langsung (masih dalam "tap" pengguna). Bila gagal / tidak didukung -> panel Bagikan / Unduh.
+    if (langsung && bisaBagikanFile(file)) {
+      navigator.share({ files: [file], title: r.judul, text: r.teks }).catch(function (e) { if (!e || e.name !== 'AbortError') tampilPdfPanel(); });
+      return;
+    }
+    tampilPdfPanel();
   }
-  window.addEventListener('afterprint', selesai);
-  setTimeout(function () { try { window.print(); } catch (e) { toast('Browser ini tidak mendukung cetak.', 'err'); selesai(); } }, 60);
+  if (jsPdfSiap()) { jadi(true); return; }
+  denganProgres('Menyiapkan PDF...', muatJsPdf).then(function () { jadi(false); }, function (e) { toast(e.message, 'err', 5000); });
 }
-$('btnDashPdf').onclick = cetakRekapPdf;
+function tampilPdfPanel() {
+  var r = PDFR; if (!r) return;
+  var bisa = bisaBagikanFile(r.file);
+  $('pdfUnduh').href = r.url; $('pdfUnduh').setAttribute('download', r.namaFile);
+  show($('pdfBagikan'), bisa);
+  $('pdfInfo').innerHTML = '<b>' + esc(r.namaFile) + '</b><br>' + r.jumlah + ' jamaah · ' + r.halaman + ' halaman · ' + Math.max(1, Math.round(r.blob.size / 1024)) + ' KB<br>' +
+    (bisa ? 'Tap <b>Bagikan PDF</b> untuk mengirim ke WhatsApp dll., atau <b>Unduh</b> untuk menyimpan.'
+      : 'Bagikan langsung tidak didukung di tampilan ini' + (dalamIframe() ? ' (buka aplikasi lewat link <b>GitHub Pages</b> agar bisa)' : '') + '. Tap <b>Unduh</b> untuk menyimpan PDF.');
+  show($('pdfPanel'), true);
+}
+$('pdfBagikan').onclick = function () {
+  var r = PDFR; if (!r) return;
+  navigator.share({ files: [r.file], title: r.judul, text: r.teks }).then(function () { show($('pdfPanel'), false); }, function (e) {
+    if (e && e.name === 'AbortError') return;
+    toast('Menu bagikan tidak bisa dibuka (' + (e && e.name || 'error') + '). Gunakan Unduh.', 'warn', 5000);
+  });
+};
+$('pdfTutup').onclick = function () { show($('pdfPanel'), false); };
+$('btnDashPdf').onclick = exportPdfRekap;
 
 /* Riwayat per jamaah: status di setiap sesi periode (dari kode riwayat H/T/I/A/X/-) */
 var NAMA_ST = { H: 'Hadir', T: 'Terlambat', I: 'Izin', A: 'Alpa', X: 'Dikecualikan', '-': 'Tidak ada data' };
@@ -2715,7 +2787,7 @@ $('kartuGrid').onclick = function (e) { var b = e.target.closest('.kbag'); if (b
 $('kartuPrevTutup').onclick = function () { show($('kartuPrev'), false); };
 $('kartuPrevBagikan').onclick = bagikanLagi;
 $('kartuPrev').onclick = function (e) { if (e.target === this) show($('kartuPrev'), false); };
-$('btnPrint').onclick = function () { document.body.classList.remove('cetak-rekap'); var g = $('rkPage'); if (g) g.parentNode.removeChild(g); window.print(); };
+$('btnPrint').onclick = function () { window.print(); };
 function tutupKartu() { show($('vKartu'), false); show($('vAbsen'), true); }
 $('btnKembali').onclick = function () { if (history.state && history.state.v === 'kartu') history.back(); else tutupKartu(); };
 // Tombol Back browser/HP: tutup Kartu QR atau layar scan — bukan keluar dari aplikasi
@@ -2747,6 +2819,5 @@ Array.prototype.forEach.call(document.querySelectorAll('.pin-mata'), function (b
   });
 });
 </script>
-<div id="cetakRekap"></div>
 </body>
 </html>
