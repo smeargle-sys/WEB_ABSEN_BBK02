@@ -450,9 +450,6 @@
           <button class="btn2" id="btnSimpanKet" disabled>Simpan</button>
         </div>
       </div>
-      <div id="segJK" class="seg" style="margin-top:10px">
-        <button data-jk="S">Semua<span class="num" id="segS"></span></button><button data-jk="L">Pria<span class="num" id="segL"></span></button><button data-jk="P">Wanita<span class="num" id="segP"></span></button>
-      </div>
     </div>
 
     <div class="card hide" id="cardAdmin">
@@ -530,6 +527,9 @@
 
     <div class="card">
       <div class="vtab" id="segView"><button data-v="daftar" class="on">Daftar</button><button data-v="timeline">Timeline</button></div>
+      <div id="segJK" class="seg" style="margin-bottom:10px">
+        <button data-jk="S">Semua<span class="num" id="segS"></span></button><button data-jk="L">Pria<span class="num" id="segL"></span></button><button data-jk="P">Wanita<span class="num" id="segP"></span></button>
+      </div>
       <input type="text" id="q" placeholder="Cari nama atau ketik ID" autocomplete="off" enterkeyhint="go">
       <div class="chips" id="chips">
         <button data-f="semua" class="on">Semua</button>
@@ -705,7 +705,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 39;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 40;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
