@@ -1,6 +1,6 @@
 # Panduan Pengurus — Absensi Pengajian BBK02
 
-Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **44**.
+Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **45**.
 
 > **Lebih suka melihat tampilan langsung?** Buka **tutorial interaktif** bergambar (langkah demi langkah, tombol ditandai):
 > https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html
@@ -240,8 +240,9 @@ Menu Admin → **Dashboard Kehadiran**. Hanya menghitung sesi yang **sudah ditut
 - **Susulan Penyampaian Tex**: belum / sudah / wajib dalam periode.
 - **Grafik % kehadiran per sesi** (Total, Pria, Wanita) dengan garis ambang. **Tap titik** untuk detail sesi.
 - **Rekap per bulan** (bila periode > 1 bulan) dan **Tren per sesi**.
-- **Rekap per jamaah** — urut dari kehadiran terendah; filter *Kurang & Perlu Perhatian* / *Sering Terlambat*; cari nama.
-- **Export & bagikan PDF rekap jamaah** — membuat file PDF: Nama Jamaah · satu kolom per bulan dalam periode (*Hadir n (telat n), Izin n, Alpa n* + % bulan itu) · **% Kehadiran** periode. Sel berwarna sesuai ambang (hijau Baik, kuning Perlu perhatian, merah Kurang). Isinya mengikuti periode, Semua/Pria/Wanita, filter, dan pencarian yang sedang dipilih. Menu bagikan HP langsung terbuka (WhatsApp, Drive, dll.); bila tidak muncul, tampil tombol **Bagikan PDF** / **Unduh**. Periode > 2 bulan otomatis A4 lanskap. Bagikan langsung butuh Chrome (Android) / Safari (iPhone) dan link **GitHub Pages**.
+- **Rekap per jamaah** — urut dari kehadiran terendah; filter *Kurang & Perlu Perhatian* / *Dominan Alpa* / *Dominan Izin* / *Sering Terlambat*; cari nama.
+  - Bar di bawah nama = porsi **hadir** (hijau) · **izin** (ungu) · **alpa** (merah). Jamaah *Kurang/Perlu Perhatian* mendapat chip penyebab: **Dominan izin** (izin ≥ 2/3 dari izin+alpa), **Dominan alpa** (alpa ≥ 2/3), atau **Izin & alpa**. Bila *Izin Dihitung Hadir = YA*, hanya alpa yang menurunkan %.
+- **Export & bagikan PDF rekap jamaah** — membuat file PDF: Nama Jamaah · satu kolom per bulan dalam periode (*Hadir n (telat n), Izin n, Alpa n* + % bulan itu) · **Tidak hadir** (total izin & alpa, berwarna sesuai penyebab: ungu izin, merah alpa, merah muda campuran) · **% Kehadiran** periode. Sel berwarna sesuai ambang (hijau Baik, kuning Perlu perhatian, merah Kurang). Isinya mengikuti periode, Semua/Pria/Wanita, filter, dan pencarian yang sedang dipilih. Menu bagikan HP langsung terbuka (WhatsApp, Drive, dll.); bila tidak muncul, tampil tombol **Bagikan PDF** / **Unduh**. Periode > 1 bulan otomatis A4 lanskap. Bagikan langsung butuh Chrome (Android) / Safari (iPhone) dan link **GitHub Pages**.
 - **Koreksi kehadiran per jamaah** — tap nama jamaah → gulir ke bawah → **Koreksi kehadiran** → pilih *Hadir / Izin / Alpa* yang benar di setiap sesi yang keliru (boleh banyak sesi sekaligus) → **Simpan N perubahan** → periksa rincian → OK. Berlaku untuk sesi yang sudah ditutup dalam periode Dashboard (sesi yang diarsipkan tidak bisa diubah). Dashboard & tab Dashboard_Absensi langsung diperbarui; setiap koreksi tercatat di tab **Log** (admin, tanggal sesi, status semula → baru).
   - **Tap nama jamaah** → panel riwayat: ringkasan, pola warna per sesi (terlama → terbaru), dan status tiap sesi.
   - Label **"pernah alpa N× berturut-turut"** = rangkaian alpa berturut-turut **terpanjang** dalam periode (hadir/izin memutus rangkaian). Muncul bila mencapai *Batas Alpa Beruntun* di Pengaturan. Sesi dalam rangkaian itu ditandai merah di panel riwayat.

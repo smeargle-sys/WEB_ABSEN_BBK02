@@ -230,6 +230,18 @@
   .dl .pc { flex:none; text-align:right; }
   .dl .pc b { display:block; font-size:16px; color:var(--navy); }
   .dl .pc small { font-size:11px; color:var(--mut); white-space:nowrap; }
+  /* Rekap per jamaah: bar komposisi hadir/izin/alpa + chip penyebab (teks boleh turun baris di HP kecil) */
+  #dashJam .it { align-items:flex-start; }
+  #dashJam .kp { margin-top:2px; }
+  #dashJam .nm, #dashJam .sub { white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+  .dbar { display:flex; height:6px; border-radius:99px; overflow:hidden; background:var(--grbg); margin:5px 0 3px; }
+  .dbar b { display:block; height:100%; }
+  .dbar .h { background:var(--ok); } .dbar .i { background:var(--izin); } .dbar .a { background:var(--err); }
+  .dom { display:inline-block; font-size:11px; font-weight:700; padding:1px 7px; border-radius:6px; margin-left:4px; vertical-align:1px; white-space:nowrap; }
+  .dom.i { background:var(--izinbg); color:var(--izintx); } .dom.a { background:var(--errbg); color:var(--err); } .dom.m { background:#FCE7F3; color:#9D174D; }
+  .dleg { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11px; color:var(--mut); margin:2px 0 4px; }
+  .dleg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  #dashChips { flex-wrap:wrap; overflow:visible; }
   .kp { flex:none; min-width:58px; text-align:center; font-weight:700; font-size:14px; padding:5px 8px; border-radius:8px; }
   .kp small { display:block; font-size:10px; font-weight:600; opacity:.85; }
   .kp.baik { background:var(--okbg); color:var(--ok); } .kp.perh { background:var(--latebg); color:var(--late); }
@@ -576,7 +588,8 @@
     <div class="card"><div class="ct">Tren per Sesi<span class="muted" id="dashSesiN"></span></div><div class="list dl" id="dashSesi"></div></div>
     <div class="card">
       <div class="ct">Rekap per Jamaah<span class="muted" id="dashJamN"></span></div>
-      <div class="chips" id="dashChips"><button data-f="semua" class="on">Semua</button><button data-f="perhatian">Kurang &amp; Perlu Perhatian</button><button data-f="telat">Sering Terlambat</button></div>
+      <div class="chips" id="dashChips"><button data-f="semua" class="on">Semua</button><button data-f="perhatian">Kurang &amp; Perlu Perhatian</button><button data-f="alpa">Dominan Alpa</button><button data-f="izin">Dominan Izin</button><button data-f="telat">Sering Terlambat</button></div>
+      <div class="dleg"><span><i style="background:var(--ok)"></i>Hadir</span><span><i style="background:var(--izin)"></i>Izin</span><span><i style="background:var(--err)"></i>Alpa</span><span>· chip = penyebab utama kurang hadir</span></div>
       <input type="text" id="dashQ" placeholder="Cari nama atau ID" style="margin:6px 0 4px">
       <button class="btn2 btn-w" id="btnDashPdf" style="margin:4px 0 6px"><span data-ic="share" class="ic-s"></span>Export &amp; bagikan PDF rekap jamaah</button>
       <div class="list dl" id="dashJam"></div>
@@ -725,7 +738,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 44;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 45;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -1909,11 +1922,22 @@ function renderDash() {
   gambarGrafik();
 }
 
-/** Jamaah sesuai chip (Semua / Kurang & Perlu Perhatian / Sering Terlambat) + pencarian — dipakai layar & cetak PDF. */
+/** Penyebab utama kurang hadir (hanya Kurang / Perlu Perhatian): 'i' izin ≥ 2/3 dari izin+alpa, 'a' alpa ≥ 2/3, 'm' campuran.
+    Bila izin dihitung hadir (Pengaturan), hanya alpa yang menurunkan % -> 'a'. */
+var DOM_TXT = { i: 'Dominan izin', a: 'Dominan alpa', m: 'Izin & alpa' };
+function dominan(j, a) {
+  if (j.kategori !== 'Kurang' && j.kategori !== 'Perlu Perhatian') return '';
+  if (a && a.izinHadir) return j.alpa ? 'a' : '';
+  var t = j.izin + j.alpa; if (!t) return '';
+  var s = j.alpa / t;
+  return s >= 2 / 3 ? 'a' : s <= 1 / 3 ? 'i' : 'm';
+}
+/** Jamaah sesuai chip (Semua / Kurang & Perlu Perhatian / Dominan Alpa / Dominan Izin / Sering Terlambat) + pencarian — dipakai layar & PDF. */
 function daftarDashJamaah() {
   var d = D.data, a = d.aturan, q = D.q.trim().toLowerCase();
   var daftar = d.jamaah;
   if (D.filter === 'perhatian') daftar = daftar.filter(function (j) { return j.kategori === 'Kurang' || j.kategori === 'Perlu Perhatian'; });
+  else if (D.filter === 'alpa' || D.filter === 'izin') daftar = daftar.filter(function (j) { return dominan(j, a) === D.filter[0]; });
   else if (D.filter === 'telat') daftar = daftar.filter(function (j) { return j.hadir > 0 && j.telat > 0 && (j.telat / j.hadir) * 100 >= a.seringTelat; })
     .sort(function (x, y) { return (y.telat / y.hadir) - (x.telat / x.hadir) || y.telat - x.telat || x.nama.localeCompare(y.nama); });
   if (q) daftar = daftar.filter(function (j) { return j.nama.toLowerCase().indexOf(q) >= 0 || j.id.toLowerCase().indexOf(q) >= 0; });
@@ -1926,16 +1950,21 @@ function renderDashJamaah() {
   $('dashJamN').textContent = daftar.length + ' dari ' + d.jamaah.length + ' jamaah';
   var maks = 300;
   $('dashJam').innerHTML = daftar.length ? daftar.slice(0, maks).map(function (j) {
-    var sub = j.id + ' · ' + (j.jk === 'L' ? 'Pria' : 'Wanita') + ' · hadir ' + j.hadir + '/' + j.dihitung +
-      (j.telat ? ' · telat ' + j.telat : '') + (j.izin ? ' · izin ' + j.izin : '') + ' · alpa ' + j.alpa;
+    var sub = (j.jk === 'L' ? 'Pria' : 'Wanita') + ' · hadir ' + j.hadir + '/' + j.dihitung +
+      (j.telat ? ' · telat ' + j.telat : '') + ' · izin ' + j.izin + ' · alpa ' + j.alpa;
+    var dm = dominan(j, a), tot = j.hadir + j.izin + j.alpa;
+    var bar = tot ? '<div class="dbar"><b class="h" style="width:' + (j.hadir / tot * 100) + '%"></b><b class="i" style="width:' + (j.izin / tot * 100) + '%"></b><b class="a" style="width:' + (j.alpa / tot * 100) + '%"></b></div>' : '';
     // Label di baris sendiri agar nama tidak terpotong; N = rangkaian alpa terpanjang, batas tampil dari Pengaturan
     var tag = j.beruntun >= (a.alpaBeruntun || 3) ? '<div style="margin-top:3px"><span class="tag telat" style="margin-left:0">pernah alpa ' + j.beruntun + '× berturut-turut</span></div>' : '';
-    return '<div class="it" data-id="' + esc(j.id) + '"><div class="info"><div class="nm">' + esc(j.nama) + '</div><div class="sub">' + esc(sub) + '</div>' + tag + '</div>' +
+    return '<div class="it" data-id="' + esc(j.id) + '"><div class="info"><div class="nm">' + esc(j.nama) + (dm ? '<span class="dom ' + dm + '">' + DOM_TXT[dm] + '</span>' : '') + '</div>' +
+      bar + '<div class="sub">' + esc(sub) + '</div>' + tag + '</div>' +
       '<div class="kp ' + kelasKategori(j.kategori) + '"><span class="num">' + pctTxt(j.pct) + '</span><small>' + esc(j.kategori) + '</small></div></div>';
   }).join('') + (daftar.length > maks ? '<div class="kosong">Menampilkan ' + maks + ' teratas — gunakan pencarian untuk yang lain.</div>' : '')
     : '<div class="kosong">Tidak ada jamaah yang cocok.</div>';
   $('dashCatatan').textContent = D.filter === 'telat'
     ? 'Sering terlambat = ≥ ' + a.seringTelat + '% kehadirannya setelah batas ' + a.batasTepat + '.'
+    : D.filter === 'alpa' || D.filter === 'izin'
+    ? 'Jamaah Kurang / Perlu Perhatian yang ketidakhadirannya sebagian besar (≥ 2/3) karena ' + (D.filter === 'alpa' ? 'alpa' : 'izin') + '. Campuran izin & alpa tampil di chip "Kurang & Perlu Perhatian".'
     : 'Tap nama untuk melihat riwayat per sesi. Urut dari kehadiran terendah. Label "pernah alpa N× berturut-turut" muncul bila rangkaian alpa berturut-turut terpanjang dalam periode mencapai ' +
       (a.alpaBeruntun || 3) + ' sesi atau lebih (hadir/izin memutus rangkaian). Batas ini bisa diubah di tab Pengaturan → Batas Alpa Beruntun.';
 }
@@ -1983,14 +2012,15 @@ function pdfTeks(t) {
   return String(t == null ? '' : t).replace(/[≥]/g, '>=').replace(/[≤]/g, '<=').replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
     .replace(/[^\x20-\x7E -ÿ–—\n]/g, '');
 }
-var WARNA_PDF = { baik: [[220, 252, 231], [22, 101, 52]], perh: [[254, 243, 199], [146, 64, 14]], kur: [[254, 226, 226], [153, 27, 27]], x: [[243, 244, 246], [107, 114, 128]] };
+var WARNA_PDF = { baik: [[220, 252, 231], [22, 101, 52]], perh: [[254, 243, 199], [146, 64, 14]], kur: [[254, 226, 226], [153, 27, 27]], x: [[243, 244, 246], [107, 114, 128]],
+  di: [[237, 225, 254], [91, 33, 182]], da: [[252, 165, 165], [127, 29, 29]], dm: [[252, 231, 243], [157, 23, 77]] };   // penyebab: izin / alpa / campuran
 function buatPdfRekap(daftar) {
   var d = D.data, a = d.aturan;
   var lbl = {}; d.bulanTersedia.forEach(function (b) { lbl[b.v] = b.label; });
   var periode = (lbl[d.awal] || d.awal) + (d.akhir !== d.awal ? ' – ' + (lbl[d.akhir] || d.akhir) : '');
-  var chip = { semua: 'Semua jamaah', perhatian: 'Kurang & Perlu Perhatian', telat: 'Sering Terlambat' }[D.filter] || 'Semua jamaah';
+  var chip = { semua: 'Semua jamaah', perhatian: 'Kurang & Perlu Perhatian', alpa: 'Dominan Alpa', izin: 'Dominan Izin', telat: 'Sering Terlambat' }[D.filter] || 'Semua jamaah';
   var jk = d.jk === 'L' ? 'Pria' : d.jk === 'P' ? 'Wanita' : 'Pria & Wanita';
-  var lanskap = d.bulan.length > 2, kecil = d.bulan.length > 4;
+  var lanskap = d.bulan.length > 1, kecil = d.bulan.length > 4;
   var doc = new window.jspdf.jsPDF({ orientation: lanskap ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
   var W = doc.internal.pageSize.getWidth(), M = 10, y = 14;
   doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(31, 42, 90);
@@ -2002,7 +2032,8 @@ function buatPdfRekap(daftar) {
     ' · Data sesi yang sudah ditutup' + (a.izinHadir ? ' · Izin dihitung hadir' : '')), M, y);
   // keterangan warna ambang
   y += 3; var x = M; doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
-  [['baik', 'Baik >= ' + a.ambangPerhatian + '%'], ['perh', 'Perlu perhatian ' + a.ambangKurang + '–' + a.ambangPerhatian + '%'], ['kur', 'Kurang < ' + a.ambangKurang + '%']].forEach(function (k) {
+  [['baik', 'Baik >= ' + a.ambangPerhatian + '%'], ['perh', 'Perlu perhatian ' + a.ambangKurang + '–' + a.ambangPerhatian + '%'], ['kur', 'Kurang < ' + a.ambangKurang + '%'],
+   ['di', 'Dominan izin'], ['da', 'Dominan alpa'], ['dm', 'Izin & alpa']].forEach(function (k) {
     var w = doc.getTextWidth(pdfTeks(k[1])) + 5, c = WARNA_PDF[k[0]];
     doc.setFillColor(c[0][0], c[0][1], c[0][2]); doc.roundedRect(x, y, w, 5, 1, 1, 'F');
     doc.setTextColor(c[1][0], c[1][1], c[1][2]); doc.text(pdfTeks(k[1]), x + 2.5, y + 3.6); x += w + 3;
@@ -2018,16 +2049,19 @@ function buatPdfRekap(daftar) {
       warna.push(kelasKategori(kategoriPct(v.pct, a)));
       return 'Hadir ' + v.h + (v.t ? ' (telat ' + v.t + ')' : '') + ', Izin ' + v.i + ', Alpa ' + v.a + (v.x ? ', Dikecualikan ' + v.x : '') + '\n' + pctTxt(v.pct);
     });
-    warna.push(kelasKategori(j.kategori)); warnaSel.push(warna);
-    return [String(i + 1), pdfTeks(j.nama) + '\n' + j.id + ' · ' + (j.jk === 'L' ? 'Pria' : 'Wanita')].concat(kol.map(pdfTeks), [pctTxt(j.pct) + '\n' + j.kategori]);
+    var dm = dominan(j, a);
+    warna.push(dm ? 'd' + dm : 'x'); warna.push(kelasKategori(j.kategori)); warnaSel.push(warna);
+    return [String(i + 1), pdfTeks(j.nama) + '\n' + (j.jk === 'L' ? 'Pria' : 'Wanita')].concat(kol.map(pdfTeks),
+      ['Izin ' + j.izin + ' · Alpa ' + j.alpa + (dm ? '\n' + DOM_TXT[dm] : ''), pctTxt(j.pct) + '\n' + j.kategori]);
   });
-  var akhir = d.bulan.length + 2, cs = {};
+  var kolSebab = d.bulan.length + 2, akhir = d.bulan.length + 3, cs = {};
   cs[0] = { halign: 'right', cellWidth: 8, textColor: [107, 114, 128] };
   cs[1] = { cellWidth: lanskap ? 44 : 42 };
+  cs[kolSebab] = { cellWidth: 27 };
   cs[akhir] = { halign: 'center', fontStyle: 'bold', cellWidth: 25 };
   doc.autoTable({
     startY: y, margin: { left: M, right: M, top: 12, bottom: 12 },
-    head: [['No', 'Nama Jamaah'].concat(d.bulan.map(function (b) { return pdfTeks(b.label); }), ['% Kehadiran'])],
+    head: [['No', 'Nama Jamaah'].concat(d.bulan.map(function (b) { return pdfTeks(b.label); }), ['Tidak hadir', '% Kehadiran'])],
     body: body, theme: 'grid', showHead: 'everyPage', rowPageBreak: 'avoid',
     styles: { font: 'helvetica', fontSize: kecil ? 7 : 8, cellPadding: 1.6, lineColor: [209, 213, 219], lineWidth: 0.2, textColor: [17, 24, 39], valign: 'top' },
     headStyles: { fillColor: [31, 42, 90], textColor: 255, fontStyle: 'bold', lineColor: [31, 42, 90] },
@@ -2036,7 +2070,8 @@ function buatPdfRekap(daftar) {
       if (h.section !== 'body') return;
       var k = warnaSel[h.row.index][h.column.index]; if (!k) return;
       var c = WARNA_PDF[k]; h.cell.styles.fillColor = c[0];
-      if (h.column.index === akhir || k === 'x') h.cell.styles.textColor = c[1];
+      if (h.column.index >= kolSebab || k === 'x') h.cell.styles.textColor = c[1];
+      if (h.column.index === kolSebab && k !== 'x') h.cell.styles.fontStyle = 'bold';
     },
     didDrawPage: function () {
       var H = doc.internal.pageSize.getHeight();
