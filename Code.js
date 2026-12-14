@@ -61,7 +61,7 @@ const AX = { KEY: 0, SESI: 1, TGL: 2, ID: 3, NAMA: 4, JK: 5, STATUS: 6, METODE: 
 
 // Naikkan angka ini setiap kali Code.gs diubah. Web app akan memperingatkan jika server masih versi lama
 // (artinya lupa: Deploy -> Kelola deployment -> Edit -> Versi baru).
-const VERSI_SERVER = 43;
+const VERSI_SERVER = 44;
 
 const SENSUS_ID_DEFAULT = '1jgTL5COMzaDnvnnOTL_0DhQOlycHFaSS7HavLhR7IW0'; // file "SENSUS BBK02 Dashboard"
 
@@ -1022,6 +1022,43 @@ const API = {
     // Koreksi pada sesi yang sudah ditutup harus memperbarui Dashboard sendiri (di luar lock agar tidak menahan HP/kiosk lain).
     if (koreksi) { try { refreshDashboard_(); } catch (e) { /* data tetap aman di tab Absensi */ } }
     return res;
+  },
+  /** Admin: koreksi status SATU jamaah di beberapa sesi yang sudah ditutup sekaligus (dari riwayat jamaah di Dashboard).
+      perubahan = [{ sesiId, status: 'Hadir' | 'Izin' | 'Alpa' }]. Tercatat di Log; Dashboard_Absensi diperbarui sekali. */
+  koreksiJamaah: function (token, jamaahId, perubahan) {
+    const p = auth_(token);
+    if (!p.admin) throw new Error('Hanya admin yang bisa mengoreksi kehadiran.');
+    const id = String(jamaahId || '').trim().toUpperCase();
+    if (!id) throw new Error('Jamaah tidak dikenal.');
+    if (!Array.isArray(perubahan) || !perubahan.length) return { tersimpan: 0, hasil: [] };
+    if (perubahan.length > 200) throw new Error('Terlalu banyak sesi dalam satu kali koreksi (maks. 200).');
+    const peta = {};
+    perubahan.forEach(c => {
+      const sid = String(c && c.sesiId || '').trim();
+      const st = c && c.status === ST.H ? ST.H : c && c.status === ST.I ? ST.I : c && c.status === ST.A ? '' : null;   // '' = Alpa (atau Dikecualikan bila status jamaah begitu)
+      if (sid && st !== null) peta[sid] = st;
+    });
+    const hasil = [], catatan = [];
+    let n = 0;
+    withLock_(() => {
+      const semua = indexBy_(getSesiList_(), 'id');
+      Object.keys(peta).forEach(sid => {
+        const s = semua[sid];
+        if (!s) { hasil.push({ sesiId: sid, ok: false, alasan: 'Sesi tidak ditemukan' }); return; }
+        if (s.status === SESI_ARSIP) { hasil.push({ sesiId: sid, ok: false, alasan: 'Sesi sudah diarsipkan (hanya-baca)' }); return; }
+        if (s.status !== SESI_TUTUP) { hasil.push({ sesiId: sid, ok: false, alasan: 'Sesi masih terbuka — koreksi dari halaman sesi' }); return; }
+        const sebelum = getAbsenSesi_(sid).absen[id] || '-';
+        const r = simpanAbsen_(s, [{ id: id, status: peta[sid], metode: 'Manual' }], Object.assign({}, p, { bagian: 'Semua' }));   // admin: dashboard mencakup pria & wanita
+        if (r.ditolak.length) { hasil.push({ sesiId: sid, ok: false, alasan: 'Jamaah tidak aktif / tidak ada di data jamaah' }); return; }
+        const sesudah = r.absen[id] || '';
+        n += r.tersimpan;
+        hasil.push({ sesiId: sid, ok: true, status: sesudah });
+        if (r.tersimpan) catatan.push(s.tanggal + ' ' + sebelum + '→' + sesudah);
+      });
+      if (n) log_('Koreksi kehadiran jamaah', id + ' oleh ' + p.nama + ': ' + catatan.join(', '));
+    });
+    if (n) { try { refreshDashboard_(); } catch (e) { /* data tetap aman di tab Absensi */ } }
+    return { tersimpan: n, hasil: hasil };
   },
   /** Dipanggil tiap ±15 dtk oleh setiap HP. Hanya mengirim data jika versi berubah. */
   sinkron: function (token, sesiId, verKlien) {

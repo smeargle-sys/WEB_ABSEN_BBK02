@@ -267,6 +267,14 @@
   .c-A { background:var(--err); } .c-X { background:#D1D5DB; } .c-- { background:#F3F4F6; border:1px dashed #D1D5DB; }
   .rw-list .it { padding:8px 4px; }
   .rw-list .it.streak { box-shadow:inset 3px 0 0 var(--err); background:linear-gradient(90deg, var(--errbg), transparent); }
+  .rw-kor { flex:none; display:flex; gap:3px; background:var(--navyl); border-radius:9px; padding:2px; }
+  .rw-kor button { padding:5px 8px; font-size:12px; font-weight:700; background:transparent; color:#374151; border-radius:7px; min-width:0; }
+  .rw-kor button.on[data-s=Hadir] { background:var(--ok); color:#fff; } .rw-kor button.on[data-s=Izin] { background:var(--izin); color:#fff; }
+  .rw-kor button.on[data-s=Alpa] { background:var(--err); color:#fff; }
+  .rw-list .it.ubah { background:#FFFBEB; box-shadow:inset 3px 0 0 #F59E0B; }
+  .rw-list .it .was { font-size:11px; color:var(--mut); }
+  .rw-aksi { position:sticky; bottom:-16px; background:#fff; margin:10px -16px -16px; padding:10px 16px 14px; border-top:1px solid var(--bd); display:flex; gap:8px; }
+  .rw-aksi .btn { flex:1; } .rw-aksi .btn2 { flex:none; }
   .st-b { flex:none; font-size:12px; font-weight:700; padding:4px 9px; border-radius:8px; }
   .st-b.H { background:var(--okbg); color:var(--ok); } .st-b.T { background:var(--latebg); color:var(--late); }
   .st-b.I { background:var(--izinbg); color:var(--izintx); } .st-b.A { background:var(--errbg); color:var(--err); }
@@ -717,7 +725,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 43;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 44;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -2093,9 +2101,13 @@ $('btnDashPdf').onclick = exportPdfRekap;
 
 /* Riwayat per jamaah: status di setiap sesi periode (dari kode riwayat H/T/I/A/X/-) */
 var NAMA_ST = { H: 'Hadir', T: 'Terlambat', I: 'Izin', A: 'Alpa', X: 'Dikecualikan', '-': 'Tidak ada data' };
-function bukaRiwayat(id) {
+/* Koreksi kehadiran dari riwayat: RW.ubah[sesiId] = status baru ('Hadir' | 'Izin' | 'Alpa') */
+var RW = { id: '', edit: false, ubah: {} };
+var KODE_ST = { H: 'Hadir', T: 'Hadir', I: 'Izin', A: 'Alpa' };
+function bukaRiwayat(id, tanpaHistori) {
   var d = D.data; if (!d) return;
   var j = cariId(d.jamaah, id); if (!j) return;
+  if (RW.id !== id) { RW.id = id; RW.edit = false; RW.ubah = {}; }
   var kode = String(j.riwayat || '');
   // rangkaian alpa terpanjang (aturan sama dengan server: hadir/izin memutus, dikecualikan dilewati)
   var streak = {}, cur = [], best = [];
@@ -2109,13 +2121,25 @@ function bukaRiwayat(id) {
     var c = kode[i] || '-';
     return '<i class="c-' + c + '" title="' + esc(tglPendek(x.tanggal) + ' · ' + NAMA_ST[c]) + '"></i>';
   }).join('');
+  var nUbah = Object.keys(RW.ubah).length;
   var baris = d.sesi.map(function (x, i) { return { x: x, i: i, c: kode[i] || '-' }; }).reverse().map(function (r) {
-    var p = r.x.tanggal.split('-');
-    return '<div class="it' + (streak[r.i] ? ' streak' : '') + '"><div class="tgl"><b>' + (+p[2]) + '</b><span>' + BLN[+p[1] - 1] + '</span></div>' +
+    var p = r.x.tanggal.split('-'), baru = RW.ubah[r.x.id], kini = baru || KODE_ST[r.c] || '';
+    var kanan = RW.edit
+      ? '<div class="rw-kor" data-sid="' + esc(r.x.id) + '">' + ['Hadir', 'Izin', 'Alpa'].map(function (st) {
+          return '<button type="button" data-s="' + st + '"' + (kini === st ? ' class="on"' : '') + '>' + st + '</button>'; }).join('') + '</div>'
+      : '<span class="st-b ' + (r.c === '-' ? 'N' : r.c) + '">' + NAMA_ST[r.c] + '</span>';
+    var ket = baru ? '<div class="was">semula: ' + esc(NAMA_ST[r.c]) + '</div>'
+      : (RW.edit && r.c === 'T' ? '<div class="was">terlambat</div>' : RW.edit && (r.c === 'X' || r.c === '-') ? '<div class="was">' + esc(NAMA_ST[r.c]) + '</div>' : '');
+    return '<div class="it' + (streak[r.i] && !RW.edit ? ' streak' : '') + (baru ? ' ubah' : '') + '"><div class="tgl"><b>' + (+p[2]) + '</b><span>' + BLN[+p[1] - 1] + '</span></div>' +
       '<div class="info"><div class="nm" style="font-size:14px">' + esc(r.x.hari) + (r.x.ket ? ' · ' + esc(r.x.ket) : '') + '</div>' +
-      (streak[r.i] ? '<div class="sub" style="color:var(--err)">alpa berturut-turut</div>' : '') + '</div>' +
-      '<span class="st-b ' + (r.c === '-' ? 'N' : r.c) + '">' + NAMA_ST[r.c] + '</span></div>';
+      (streak[r.i] && !RW.edit ? '<div class="sub" style="color:var(--err)">alpa berturut-turut</div>' : '') + ket + '</div>' + kanan + '</div>';
   }).join('');
+  var aksi = !d.sesi.length ? '<button class="btn2 btn-w" id="rwTutup" style="margin-top:12px">Tutup</button>'
+    : RW.edit
+      ? '<div class="banner info" style="margin:10px 0 0">' + ikon('pen') + '<div>Pilih status yang benar di tiap sesi, lalu <b>Simpan</b>. Perubahan tercatat di Log atas nama Anda.</div></div>' +
+        '<div class="rw-aksi"><button class="btn2" id="rwBatal">Batal</button><button class="btn" id="rwSimpan"' + (nUbah ? '' : ' disabled') + '>' + ikon('check') +
+        (nUbah ? 'Simpan ' + nUbah + ' perubahan' : 'Belum ada perubahan') + '</button></div>'
+      : '<div class="row2" style="margin-top:12px"><button class="btn2" id="rwKoreksi">' + ikon('pen') + 'Koreksi kehadiran</button><button class="btn2" id="rwTutup">Tutup</button></div>';
   $('rwBox').innerHTML =
     '<div class="rw-top"><div class="rw-grip"></div><div class="rw-hd"><div class="info"><div class="nm">' + esc(j.nama) + '</div>' +
       '<div class="sub">' + esc(j.id) + ' · ' + (j.jk === 'L' ? 'Pria' : 'Wanita') + ' · ' + d.sesi.length + ' sesi</div></div>' +
@@ -2130,14 +2154,33 @@ function bukaRiwayat(id) {
     (j.beruntun >= (d.aturan.alpaBeruntun || 3) ? '<div class="banner warn" style="margin:10px 0 0">' + ikon('alert') + '<div>Pernah alpa <b>' + j.beruntun + '× berturut-turut</b> (ditandai merah di bawah).</div></div>' : '') +
     '<div class="rw-cap">Pola kehadiran (terlama → terbaru)</div><div class="rw-strip">' + strip + '</div>' +
     '<div class="rw-leg"><span><i class="c-H"></i>Hadir</span><span><i class="c-T"></i>Terlambat</span><span><i class="c-I"></i>Izin</span><span><i class="c-A"></i>Alpa</span><span><i class="c-X"></i>Dikecualikan</span></div>' +
-    '<div class="list dl rw-list">' + (baris || '<div class="kosong">Belum ada sesi yang ditutup pada periode ini.</div>') + '</div>' +
-    '<button class="btn2 btn-w" id="rwTutup" style="margin-top:12px">Tutup</button></div>';
+    '<div class="list dl rw-list">' + (baris || '<div class="kosong">Belum ada sesi yang ditutup pada periode ini.</div>') + '</div>' + aksi + '</div>';
+  var gulir = $('rwBox').scrollTop, sudahBuka = !$('rwPanel').classList.contains('hide');
   show($('rwPanel'), true);
   document.body.classList.add('noscroll');   // halaman belakang tidak ikut tergulir
-  $('rwBox').scrollTop = 0;
-  history.pushState({ v: 'riwayat' }, '', '#riwayat');
+  $('rwBox').scrollTop = tanpaHistori && sudahBuka ? gulir : 0;
+  if (!tanpaHistori) history.pushState({ v: 'riwayat' }, '', '#riwayat');
 }
-function tutupRiwayat() { show($('rwPanel'), false); document.body.classList.remove('noscroll'); }
+function simpanKoreksiRiwayat() {
+  var d = D.data, j = d && cariId(d.jamaah, RW.id); if (!j) return;
+  var kode = String(j.riwayat || ''), idx = {};
+  d.sesi.forEach(function (x, i) { idx[x.id] = i; });
+  var daftar = Object.keys(RW.ubah).map(function (sid) { return { sesiId: sid, status: RW.ubah[sid] }; })
+    .sort(function (a, b) { return idx[a.sesiId] - idx[b.sesiId]; });
+  if (!daftar.length) return;
+  var rinci = daftar.map(function (c) { var x = d.sesi[idx[c.sesiId]]; return '• ' + tglPendek(x.tanggal) + ': ' + NAMA_ST[kode[idx[c.sesiId]] || '-'] + ' → ' + c.status; }).join('\n');
+  if (!confirm('Simpan koreksi kehadiran ' + j.nama + ' (' + daftar.length + ' sesi)?\n\n' + rinci)) return;
+  var id = RW.id;
+  denganProgres('Menyimpan koreksi...', function () { return call('koreksiJamaah', S.token, id, daftar); }).then(function (r) {
+    var gagal = r.hasil.filter(function (h) { return !h.ok; });
+    RW.ubah = {}; RW.edit = gagal.length > 0;
+    gagal.forEach(function (h) { RW.ubah[h.sesiId] = (daftar.filter(function (c) { return c.sesiId === h.sesiId; })[0] || {}).status; });
+    if (gagal.length) toast(gagal.length + ' sesi gagal: ' + gagal[0].alasan, 'err', 6000);
+    else toast('Koreksi tersimpan (' + r.tersimpan + ' sesi). Dashboard diperbarui.', 'ok', 3500);
+    return muatDash().then(function () { if (!$('rwPanel').classList.contains('hide')) bukaRiwayat(id, true); });
+  }).catch(function (e) { toast('Koreksi gagal: ' + e.message, 'err', 5000); });
+}
+function tutupRiwayat() { show($('rwPanel'), false); document.body.classList.remove('noscroll'); RW.edit = false; RW.ubah = {}; }
 
 /* ---------- susulan (jamaah alpa/izin pada sesi "Keterangan Wajib Susulan", dicentang admin) ---------- */
 var SU = { data: null, filter: 'belum', q: '', sibuk: {}, view: 'sesi', buka: {}, tahan: {} };   // buka: sesi yang daftarnya sedang dibuka
@@ -2392,7 +2435,25 @@ $('dashChips').onclick = function (e) { var b = e.target.closest('button'); if (
 $('dashQ').addEventListener('input', function () { D.q = this.value; renderDashJamaah(); });
 $('dashJam').onclick = function (e) { var it = e.target.closest('.it[data-id]'); if (it) bukaRiwayat(it.getAttribute('data-id')); };
 $('rwPanel').onclick = function (e) {
-  if (e.target === this || e.target.closest('#rwTutup, #rwX')) { if (history.state && history.state.v === 'riwayat') history.back(); else tutupRiwayat(); }
+  var b;
+  if ((b = e.target.closest('.rw-kor button'))) {
+    var d = D.data, j = d && cariId(d.jamaah, RW.id); if (!j) return;
+    var sid = b.parentNode.getAttribute('data-sid'), st = b.getAttribute('data-s');
+    var i = -1; d.sesi.forEach(function (x, k) { if (x.id === sid) i = k; });
+    if ((KODE_ST[String(j.riwayat || '')[i]] || '') === st) delete RW.ubah[sid]; else RW.ubah[sid] = st;   // kembali ke status semula = bukan perubahan
+    bukaRiwayat(RW.id, true); return;
+  }
+  if (e.target.closest('#rwKoreksi')) { RW.edit = true; RW.ubah = {}; bukaRiwayat(RW.id, true); return; }
+  if (e.target.closest('#rwBatal')) {
+    if (Object.keys(RW.ubah).length && !confirm('Batalkan perubahan yang belum disimpan?')) return;
+    RW.edit = false; RW.ubah = {}; bukaRiwayat(RW.id, true); return;
+  }
+  if (e.target.closest('#rwSimpan')) { simpanKoreksiRiwayat(); return; }
+  if (e.target === this || e.target.closest('#rwTutup, #rwX')) {
+    if (RW.edit && Object.keys(RW.ubah).length && !confirm('Perubahan koreksi belum disimpan. Tetap tutup?')) return;
+    RW.edit = false; RW.ubah = {};
+    if (history.state && history.state.v === 'riwayat') history.back(); else tutupRiwayat();
+  }
 };
 $('dashChart').onclick = function (e) {
   var r = e.target.closest('.hit'); if (!r) return;
