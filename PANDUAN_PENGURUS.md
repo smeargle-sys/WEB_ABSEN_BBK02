@@ -1,6 +1,6 @@
 # Panduan Pengurus — Absensi Pengajian BBK02
 
-Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **40**.
+Panduan memakai aplikasi absensi untuk **petugas** dan **admin**. Versi aplikasi: **41**.
 
 > **Lebih suka melihat tampilan langsung?** Buka **tutorial interaktif** bergambar (langkah demi langkah, tombol ditandai):
 > https://smeargle-sys.github.io/WEB_ABSEN_BBK02/tutorial.html
@@ -241,6 +241,7 @@ Menu Admin → **Dashboard Kehadiran**. Hanya menghitung sesi yang **sudah ditut
 - **Grafik % kehadiran per sesi** (Total, Pria, Wanita) dengan garis ambang. **Tap titik** untuk detail sesi.
 - **Rekap per bulan** (bila periode > 1 bulan) dan **Tren per sesi**.
 - **Rekap per jamaah** — urut dari kehadiran terendah; filter *Kurang & Perlu Perhatian* / *Sering Terlambat*; cari nama.
+- **Cetak / PDF rekap jamaah** — tabel: Nama Jamaah · satu kolom per bulan dalam periode (*Hadir n (telat n), Izin n, Alpa n* + % bulan itu) · **% Kehadiran** periode. Sel berwarna sesuai ambang (hijau Baik, kuning Perlu perhatian, merah Kurang). Isinya mengikuti periode, Semua/Pria/Wanita, filter, dan pencarian yang sedang dipilih. Di dialog cetak pilih **Simpan sebagai PDF** (Android: Cetak → pilih printer *Simpan sebagai PDF*; iPhone: Bagikan/Cetak). Periode > 2 bulan otomatis A4 lanskap.
   - **Tap nama jamaah** → panel riwayat: ringkasan, pola warna per sesi (terlama → terbaru), dan status tiap sesi.
   - Label **"pernah alpa N× berturut-turut"** = rangkaian alpa berturut-turut **terpanjang** dalam periode (hadir/izin memutus rangkaian). Muncul bila mencapai *Batas Alpa Beruntun* di Pengaturan. Sesi dalam rangkaian itu ditandai merah di panel riwayat.
 
