@@ -20,6 +20,8 @@
     --kunyit:#E3A008; --late:#92400E; --latebg:#FFF4D6;
     --izin:#7C3AED; --izinbg:#F3E8FF; --izintx:#6D28D9; --grbg:#F3F4F6;
     --err:#DC2626; --errbg:#FEF2F2;
+    /* Dashboard: palet lembut (koral & ungu redup) agar daftar dengan banyak jamaah Kurang/alpa tidak menyilaukan */
+    --d-alpa:#E57373; --d-izin:#9F8BE0; --d-kurbg:#FDF0EE; --d-kurtx:#B3443A;
     --ink:#111827; --mut:#6B7280; --bd:#E5E7EB; --bg:#F5F5F7;
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -210,7 +212,7 @@
   .kpi.k4 b { font-size:19px; }
   .kpi .baik { background:var(--okbg); } .kpi .baik b { color:var(--ok); }
   .kpi .perh { background:var(--latebg); } .kpi .perh b { color:var(--late); }
-  .kpi .kur { background:var(--errbg); } .kpi .kur b { color:var(--err); }
+  .kpi .kur { background:var(--d-kurbg); } .kpi .kur b { color:var(--d-kurtx); }
   .kpi .ses { background:var(--grbg); } .kpi .ses b { color:#374151; }
   .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:#4B5563; margin:0 0 4px; }
   .legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
@@ -236,16 +238,16 @@
   #dashJam .nm, #dashJam .sub { white-space:normal; overflow:visible; overflow-wrap:anywhere; }
   .dbar { display:flex; height:6px; border-radius:99px; overflow:hidden; background:var(--grbg); margin:5px 0 3px; }
   .dbar b { display:block; height:100%; }
-  .dbar .h { background:var(--ok); } .dbar .i { background:var(--izin); } .dbar .a { background:var(--err); }
+  .dbar .h { background:var(--ok); } .dbar .i { background:var(--d-izin); } .dbar .a { background:var(--d-alpa); }
   .dom { display:inline-block; font-size:11px; font-weight:700; padding:1px 7px; border-radius:6px; margin-left:4px; vertical-align:1px; white-space:nowrap; }
-  .dom.i { background:var(--izinbg); color:var(--izintx); } .dom.a { background:var(--errbg); color:var(--err); } .dom.m { background:#FCE7F3; color:#9D174D; }
+  .dom.i { background:#F1EDFB; color:#5E4BA8; } .dom.a { background:#FCEBE8; color:#A63D33; } .dom.m { background:#F8EAF1; color:#8A3462; }
   .dleg { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11px; color:var(--mut); margin:2px 0 4px; }
   .dleg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
   #dashChips { flex-wrap:wrap; overflow:visible; }
   .kp { flex:none; min-width:58px; text-align:center; font-weight:700; font-size:14px; padding:5px 8px; border-radius:8px; }
   .kp small { display:block; font-size:10px; font-weight:600; opacity:.85; }
   .kp.baik { background:var(--okbg); color:var(--ok); } .kp.perh { background:var(--latebg); color:var(--late); }
-  .kp.kur { background:var(--errbg); color:var(--err); } .kp.x { background:var(--grbg); color:var(--mut); }
+  .kp.kur { background:var(--d-kurbg); color:var(--d-kurtx); } .kp.x { background:var(--grbg); color:var(--mut); }
   .tgl { flex:none; width:44px; text-align:center; border-radius:8px; background:var(--navyl); color:var(--navy); padding:4px 0; line-height:1.1; }
   .tgl b { display:block; font-size:16px; } .tgl span { font-size:10px; font-weight:600; text-transform:uppercase; }
 
@@ -589,7 +591,7 @@
     <div class="card">
       <div class="ct">Rekap per Jamaah<span class="muted" id="dashJamN"></span></div>
       <div class="chips" id="dashChips"><button data-f="semua" class="on">Semua</button><button data-f="perhatian">Kurang &amp; Perlu Perhatian</button><button data-f="alpa">Dominan Alpa</button><button data-f="izin">Dominan Izin</button><button data-f="telat">Sering Terlambat</button></div>
-      <div class="dleg"><span><i style="background:var(--ok)"></i>Hadir</span><span><i style="background:var(--izin)"></i>Izin</span><span><i style="background:var(--err)"></i>Alpa</span><span>· chip = penyebab utama kurang hadir</span></div>
+      <div class="dleg"><span><i style="background:var(--ok)"></i>Hadir</span><span><i style="background:var(--d-izin)"></i>Izin</span><span><i style="background:var(--d-alpa)"></i>Alpa</span><span>· chip = penyebab utama kurang hadir</span></div>
       <input type="text" id="dashQ" placeholder="Cari nama atau ID" style="margin:6px 0 4px">
       <button class="btn2 btn-w" id="btnDashPdf" style="margin:4px 0 6px"><span data-ic="share" class="ic-s"></span>Export &amp; bagikan PDF rekap jamaah</button>
       <div class="list dl" id="dashJam"></div>
@@ -738,7 +740,7 @@
  *   window.ABSEN_CONFIG = { API_URL: 'https://script.google.com/macros/s/..../exec' };
  */
 var API_URL = (window.ABSEN_CONFIG && window.ABSEN_CONFIG.API_URL) || '';
-var VERSI_APP = 45;    // versi tampilan; server (Code.gs) minimal harus versi ini
+var VERSI_APP = 46;    // versi tampilan; server (Code.gs) minimal harus versi ini
 var SYNC_MS = 3000;    // sinkron antar-HP tiap 3 detik (server cukup menjawab "sama" bila tidak ada perubahan; berhenti saat aplikasi tidak dilihat)
 
 var STATUS_H = 'Hadir', STATUS_I = 'Izin';
@@ -2012,8 +2014,8 @@ function pdfTeks(t) {
   return String(t == null ? '' : t).replace(/[≥]/g, '>=').replace(/[≤]/g, '<=').replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
     .replace(/[^\x20-\x7E -ÿ–—\n]/g, '');
 }
-var WARNA_PDF = { baik: [[220, 252, 231], [22, 101, 52]], perh: [[254, 243, 199], [146, 64, 14]], kur: [[254, 226, 226], [153, 27, 27]], x: [[243, 244, 246], [107, 114, 128]],
-  di: [[237, 225, 254], [91, 33, 182]], da: [[252, 165, 165], [127, 29, 29]], dm: [[252, 231, 243], [157, 23, 77]] };   // penyebab: izin / alpa / campuran
+var WARNA_PDF = { baik: [[220, 252, 231], [22, 101, 52]], perh: [[254, 243, 199], [146, 64, 14]], kur: [[251, 227, 223], [140, 47, 38]], x: [[243, 244, 246], [107, 114, 128]],
+  di: [[230, 224, 248], [76, 61, 145]], da: [[246, 201, 194], [140, 47, 38]], dm: [[248, 234, 241], [138, 52, 98]] };   // palet lembut (koral) — sama dengan Dashboard   // penyebab: izin / alpa / campuran
 function buatPdfRekap(daftar) {
   var d = D.data, a = d.aturan;
   var lbl = {}; d.bulanTersedia.forEach(function (b) { lbl[b.v] = b.label; });
